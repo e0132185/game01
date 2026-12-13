@@ -16,7 +16,7 @@
 | --- | --- |
 | `src/sim/`、`data/`（`fx.json` 以外）、`data/combat.json` | Claude |
 | `src/view/`、`src/input/`、`data/fx.json`、`tests/`、公開設定 | Codex |
-| `index.html`、`docs/`、`AGENTS.md`、`CLAUDE.md`、`assets/` | 共有（変更は PR でレビュー） |
+| `index.html`、`src/main.js`、`docs/`、`AGENTS.md`、`CLAUDE.md`、`assets/` | 共有（変更は PR でレビュー） |
 
 PR-A・PR-B が終わるまでは、`index.html` は PR-A の間 Claude、PR-B の間 Codex が編集権を持つ。
 
@@ -46,3 +46,10 @@ PR-A・PR-B が終わるまでは、`index.html` は PR-A の間 Claude、PR-B �
 - 重要な決定は `docs/spec.md` の決定記録に追記する（理由も書く）
 - 作業の経緯は PR 本文に書く。別のログファイルは作らない
 - 外部素材は `docs/assets.md` に記録する
+
+## AI 間の連絡（2026-12-14 時点）
+
+- **Claude → Codex のレビュー依頼**：PR に `@codex review` とコメントしてよい（動作確認済み）。同じ PR での依頼は 2 回まで。
+- **Codex への作業依頼**：GitHub の `@codex <依頼>` は環境エラーで動かない（Issue #10）。当面は**ユーザーが Codex のチャットに直接伝える**。Claude は依頼内容を Issue か PR コメントに書いておき、ユーザーはそれを Codex に渡すだけで済むようにする。
+- **Codex → Claude**：ユーザーが Claude のチャットに合図を送る。
+- AI 同士のやりとりが同じ論点で 2 往復を超えたら、ユーザーに判断を求めて止まる。
