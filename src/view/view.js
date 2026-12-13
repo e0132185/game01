@@ -5,6 +5,7 @@ import { makePlayer, makeOni, makeWisp, makeBar } from './models.js';
 import { createFx } from './fx.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
+import './dev-hud.js';
 const THREE = window.THREE;
 const PI = Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -12,6 +13,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createView(stage, fxCfg, combatCfg, content) {
   const { renderer, scene, cam, petals } = createScene(stage, fxCfg, combatCfg.arena);
+  let devHud = null;
+  try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
   const hud = createHud(content);
   const player = makePlayer(); scene.add(player.g);
@@ -168,6 +171,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     shake = Math.max(0, shake - dt * C.shakeDecay);
     hud.update(dt, world, cam);
     renderer.render(scene, cam);
+    devHud?.frame(performance.now());
   }
 
   return { reset, handle, frame };
