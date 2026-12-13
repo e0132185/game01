@@ -1,5 +1,5 @@
-// レンダラー・ライト・境内の背景・桜の花びら。THREE はグローバル（r128 UMD）。
-const THREE = window.THREE;
+// レンダラー・ライト・境内の背景・桜の花びら。THREE は ES Modules（r187）。
+import * as THREE from 'three';
 const PI = Math.PI;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -12,6 +12,8 @@ export function shadow(r) { const m = new THREE.Mesh(shG, shM); m.rotation.x = -
 
 export function createScene(stage, fxCfg, ARENA) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.setPixelRatio(Math.min(devicePixelRatio, fxCfg.pixelRatioMax));
   renderer.setSize(innerWidth, innerHeight);
   stage.appendChild(renderer.domElement);
@@ -21,8 +23,8 @@ export function createScene(stage, fxCfg, ARENA) {
   const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
   cam.position.set(0, 10, 24);
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
-  scene.add(new THREE.HemisphereLight(0x9a88e0, 0x2a1a20, 0.95));
-  const moonL = new THREE.DirectionalLight(0xffe2c8, 0.75); moonL.position.set(-20, 30, 10); scene.add(moonL);
+  scene.add(new THREE.HemisphereLight(0x9a88e0, 0x2a1a20, 0.95 * PI));
+  const moonL = new THREE.DirectionalLight(0xffe2c8, 0.75 * PI); moonL.position.set(-20, 30, 10); scene.add(moonL);
   buildShrine(scene, ARENA);
   const petals = createPetals(scene, fxCfg.petals);
   return { renderer, scene, cam, petals };
@@ -61,8 +63,8 @@ function buildShrine(scene, ARENA) {
     g.position.set(x, 0, z); scene.add(g);
   };
   for (let i = 0; i < 12; i++) { const a = i * PI / 6 + PI / 12; lantern(Math.cos(a) * (ARENA + 1.4), Math.sin(a) * (ARENA + 1.4)); }
-  for (const x of [-3.4, 3.4]) { lantern(x, -ARENA - 4); const pl = new THREE.PointLight(0xffa040, 1.3, 18); pl.position.set(x, 2, -ARENA - 3); scene.add(pl); }
-  const pl2 = new THREE.PointLight(0xff9ad0, 0.6, 40); pl2.position.set(0, 8, 0); scene.add(pl2);
+  for (const x of [-3.4, 3.4]) { lantern(x, -ARENA - 4); const pl = new THREE.PointLight(0xffa040, 1.3 * PI, 18, 0); pl.position.set(x, 2, -ARENA - 3); scene.add(pl); }
+  const pl2 = new THREE.PointLight(0xff9ad0, 0.6 * PI, 40, 0); pl2.position.set(0, 8, 0); scene.add(pl2);
   const pinks = [0xf6b3cf, 0xef97bf, 0xfbd0e0];
   const sakura = (x, z, s) => {
     const g = new THREE.Group();
