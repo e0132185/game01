@@ -10,4 +10,4 @@
 
 | ライブラリ | バージョン | 配信元 | ライセンス |
 | --- | --- | --- | --- |
-| three.js | r128 | cdnjs.cloudflare.com | MIT |
+| three.js | r187 (0.187.0) | cdn.jsdelivr.net/npm/three@0.187.0/ | MIT |
