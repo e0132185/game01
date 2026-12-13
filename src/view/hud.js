@@ -1,5 +1,5 @@
 // HUD（体力・霊力・経験・ボス体力・バナー・ダメージ数字・終了画面）。DOM を扱う。
-const THREE = window.THREE;
+import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 
 export function createHud(content) {
