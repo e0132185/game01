@@ -1,6 +1,6 @@
 // 一時的なエフェクト（輪・柱・斬撃・煙）。
 import { addM } from './scene.js';
-const THREE = window.THREE;
+import * as THREE from 'three';
 const PI = Math.PI;
 
 export function createFx(scene) {
