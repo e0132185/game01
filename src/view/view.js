@@ -70,7 +70,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   }
 
   function reset(w) {
-    rig.reset();
+    rig.reset(); player.reset?.();
     for (const id of [...meshes.keys()]) removeEnemy(id);
     for (const m of projs.values()) removeProjectile(m); projs.clear();
     fx.clear(); hud.reset(); shake = 0; world = w;

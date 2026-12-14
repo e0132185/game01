@@ -102,5 +102,15 @@ export function makeHero() {
       sl.p.rotation.z = sl.z.step(sl.s * (0.2 + swing * 0.6 + Math.min(0.8, Math.abs(yawRate) * 0.05)), dt);
     });
   }
-  return { g, arm, update };
+  // 再戦・リセット時：前回の位置と向き、ばねの角度と速度を初期化し、新しく作った直後と同じ姿勢に戻す
+  function reset() {
+    ready = false; t = 0; px = pz = pyaw = 0;
+    const springs = [...hairSegs.flatMap(h => [h.x, h.y]), ...tails.map(tl => tl.x), ...sleeves.flatMap(sl => [sl.x, sl.z])];
+    for (const sp of springs) { sp.a = 0; sp.v = 0; }
+    for (const h of hairSegs) h.seg.rotation.set(0, 0, 0);
+    for (const tl of tails) tl.p.rotation.set(0, 0, 0);
+    for (const sl of sleeves) sl.p.rotation.set(0, 0, 0);
+    body.rotation.set(0, 0, 0);
+  }
+  return { g, arm, update, reset };
 }
