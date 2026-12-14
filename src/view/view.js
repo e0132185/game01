@@ -4,6 +4,7 @@ import { winding } from './threat.js';
 import { createCameraRig } from './camera.js';
 import { createScene, addM } from './scene.js';
 import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
+import { makeHero } from './hero.js';
 import { createFx } from './fx.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
@@ -20,7 +21,9 @@ export function createView(stage, fxCfg, combatCfg, content) {
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
   const hud = createHud(content, fxCfg.warning);
-  const player = makePlayer(); scene.add(player.g);
+  // 主人公：段階 5 の A（手続き生成 3D、hero.js）。?hero=v0 で v0 のモデルと見比べられる
+  const heroV0 = new URLSearchParams(location.search).get('hero') === 'v0';
+  const player = heroV0 ? makePlayer() : makeHero(); scene.add(player.g);
   const meshes = new Map(); // 敵 id → 見た目
   const projs = new Map();  // 弾 id → mesh
   const rig = createCameraRig(cam, fxCfg.camera);
@@ -153,7 +156,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     }
   }
 
-  function syncPlayer() {
+  function syncPlayer(dt) {
     const P = world.player, g = player.g, arm = player.arm;
     if (P.dead) { g.rotation.x = -Math.min(PI / 2, P.deadT * 3); g.position.set(P.x, 0, P.z); g.visible = true; return; }
     if (P.swing > 0) {
@@ -164,6 +167,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     g.rotation.x = P.dash > 0 ? 0.35 : 0;
     g.position.set(P.x, P.moving && P.swing <= 0 && P.dash <= 0 ? Math.abs(Math.sin(P.walk)) * 0.09 : 0, P.z);
     g.visible = P.blink > 0 ? Math.floor(T * 20) % 2 === 0 : true;
+    player.update?.(dt, P);
   }
 
   function syncEnemies() {
@@ -222,7 +226,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
       hideObstructions(world.player);
-      syncPlayer();
+      syncPlayer(dt);
       syncEnemies();
     }
     else { const a = T * C.titleOrbit; cam.position.set(Math.sin(a) * 24, 9, Math.cos(a) * 24); cam.lookAt(0, 2, -6); }
