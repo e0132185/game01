@@ -1,7 +1,7 @@
 // sim の状態を読んで描画し、sim のイベントに演出（エフェクト・音・揺れ・HUD）で応える。
 // view は sim の状態を書き換えない。
 import { createScene, addM } from './scene.js';
-import { makePlayer, makeOni, makeWisp, makeBar } from './models.js';
+import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
 import { createFx } from './fx.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
@@ -25,8 +25,10 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const S = fxCfg.shake, C = fxCfg.camera;
   const addShake = v => { shake = Math.max(shake, v); };
 
+  const opening = fxCfg.wispOpening;
+  const ring = makeOpeningRing(opening);
   function addEnemy(id, kind, x, z) {
-    const m = kind === 'wisp' ? makeWisp() : makeOni(kind);
+    const m = kind === 'wisp' ? makeWisp(ring.clone()) : makeOni(kind);
     m.g.position.set(x, 0, z); scene.add(m.g);
     if (kind !== 'boss') m.bar = makeBar(scene);
     meshes.set(id, m);
@@ -126,11 +128,17 @@ export function createView(stage, fxCfg, combatCfg, content) {
     for (const e of world.enemies) {
       const m = meshes.get(e.id); if (!m) continue;
       const g = m.g;
+      if (m.ring) m.ring.visible = !e.dead && (e.tired > 0 || e.stun > 0);
       if (e.dead) { g.scale.setScalar(Math.max(0.01, 1 - e.t / 0.5) * m.scale); g.position.set(e.x, e.y, e.z); continue; }
       for (const mt of m.mats) mt.emissive.setScalar(e.flash > 0 ? 0.7 : 0);
       g.rotation.y = e.rot;
       if (m.inner) {
-        m.inner.position.y = 1.5 + Math.sin(e.bob) * 0.25;
+        const open = m.ring.visible;
+        if (open) m.ring.scale.setScalar(opening.radius + opening.pulse * Math.sin(e.bob * opening.frequency));
+        m.inner.position.y = 1.5 + Math.sin(e.bob) * 0.25 - (open ? opening.drop : 0);
+        m.halo.material.color.set(open ? opening.color : 0x3fc8ff);
+        m.tail.material.color.set(open ? opening.color : 0x3fa8ff);
+        m.tail.scale.y = open ? opening.tailScale : 1;
         m.inner.scale.setScalar(e.cool < 0.5 ? 1 + (0.5 - Math.max(0, e.cool)) * 1.1 : e.flash > 0 ? 1.35 : 1);
         g.position.set(e.x, 0, e.z);
       } else {

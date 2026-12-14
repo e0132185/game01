@@ -49,13 +49,23 @@ export function makeOni(kind) {
   return { g, mats, club: cp, scale };
 }
 
-export function makeWisp() {
+// 形状と材質は全個体で共有。輪は発射予兆の拡大に巻き込まない。
+export function makeOpeningRing(cfg) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(cfg.innerRadiusRatio, 1, 32),
+    new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: cfg.opacity, depthWrite: false }));
+  ring.rotation.x = -PI / 2;
+  ring.position.y = cfg.groundY;
+  ring.visible = false;
+  return ring;
+}
+
+export function makeWisp(ring) {
   const g = new THREE.Group(), inner = new THREE.Group();
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshBasicMaterial({ color: 0xe2fcff }));
   const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), addM(0x3fc8ff, { opacity: 0.4 }));
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 10), addM(0x3fa8ff, { opacity: 0.35 })); tail.position.y = 0.6;
-  inner.add(core, halo, tail); inner.position.y = 1.5; g.add(inner, shadow(0.45));
-  return { g, mats: [], inner, scale: 1 };
+  inner.add(core, halo, tail); inner.position.y = 1.5; g.add(inner, shadow(0.45), ring);
+  return { g, mats: [], inner, halo, tail, ring, scale: 1 };
 }
 
 const barBg = new THREE.MeshBasicMaterial({ color: 0x1a0f1a, depthTest: false, transparent: true, opacity: 0.85 });
