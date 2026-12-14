@@ -4,7 +4,8 @@
   "pixelRatioMax": 1.5,
   "petals": 420,
   "camera": {
-    "landscape": [10.5, 12.5], "portrait": [14.5, 13], "bossZoom": 1.18, "follow": 6,
+    "fogNear": 34, "fogFar": 78, "indicatorRadius": 0.26,
+    "landscape": [14, 13], "portrait": [18, 14], "bossZoom": 1.18, "follow": 6,
     "shakeAmp": 0.45, "shakeDecay": 1.6, "titleOrbit": 0.07
   },
   "shake": {

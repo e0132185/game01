@@ -1,3 +1,5 @@
+import { createDirections } from "./directions.js";
+
 // HUD（体力・霊力・経験・ボス体力・バナー・ダメージ数字・終了画面）。DOM を扱う。
 const THREE = window.THREE;
 const $ = id => document.getElementById(id);
@@ -5,6 +7,7 @@ const $ = id => document.getElementById(id);
 export function createHud(content) {
   const pops = [];
   const tmp = new THREE.Vector3();
+  const directions = createDirections(new THREE.Vector3());
   let bannerT = 0, flashT = 0;
 
   function banner(txt, dur, cls) { const b = $('banner'); b.textContent = txt; b.className = 'on ' + (cls || ''); bannerT = dur; }
@@ -16,7 +19,8 @@ export function createHud(content) {
   function waveLabel(i) { $('wv').textContent = content.waves[i].short; }
   function bossBar(show) { $('boss').hidden = !show; if (show) $('bn').textContent = content.bossName; }
 
-  function update(dt, w, cam) {
+  function update(dt, w, cam, radius) {
+    directions(w, cam, radius);
     const P = w ? w.player : null;
     if (P) {
       $('lv').textContent = 'Lv.' + P.lv;

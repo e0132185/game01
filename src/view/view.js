@@ -23,6 +23,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const camOff = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
   let shake = 0, T = 0, world = null;
   const S = fxCfg.shake, C = fxCfg.camera;
+  scene.fog.near = C.fogNear;
+  scene.fog.far = C.fogFar;
   const addShake = v => { shake = Math.max(shake, v); };
 
   function addEnemy(id, kind, x, z) {
@@ -169,7 +171,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
     if (world) { syncPlayer(); syncEnemies(); updateCamera(dt); }
     else { const a = T * C.titleOrbit; cam.position.set(Math.sin(a) * 24, 9, Math.cos(a) * 24); cam.lookAt(0, 2, -6); }
     shake = Math.max(0, shake - dt * C.shakeDecay);
-    hud.update(dt, world, cam);
+    cam.updateMatrixWorld();
+    hud.update(dt, world, cam, C.indicatorRadius);
     renderer.render(scene, cam);
     devHud?.frame(performance.now());
   }
