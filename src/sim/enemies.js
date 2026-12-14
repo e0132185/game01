@@ -176,6 +176,9 @@ export function updateProjectiles(w, dt) {
       }
     } else {
       const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz);
+      // 合図用：今から斬り始めれば弾き返せる距離か（斬撃が有効になるまでに弾が進む分を見込む）
+      const sp = Math.hypot(p.vx, p.vz), lead = D.cutFrom * w.cfg.attack.swingDur;
+      p.reflectable = d - sp * (lead + 2 * w.cfg.fixedStep) <= D.reflectDist && d - sp * lead > s.projHitRadius;
       if (!gone && canCut(w, P, dx, dz, d)) {
         if (d <= D.reflectDist) reflect(w, p); else gone = true;
         P.sp = Math.min(100, P.sp + D.spGain);

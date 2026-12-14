@@ -20,7 +20,7 @@
     "critChance": 0.12, "critMult": 1.6, "spread": [0.9, 1.1], "spGain": 6
   },
   "dodge": { "speed": 17, "dur": 0.2, "inv": 0.38, "cooldown": 0.65 },
-  "deflect": { "cutFrom": 0.15, "cutTo": 0.9, "range": 2.6, "arc": 1.4, "reflectDist": 1.6,
+  "deflect": { "cutFrom": 0.15, "cutTo": 0.9, "range": 2.6, "arc": 1.4, "reflectDist": 2.0,
                "reflectSpeed": 16, "reflectLife": 2, "reflectMult": 2.5, "reflectHitRadius": 0.5, "reflectKnockback": 6, "spGain": 4 },
   "special": { "cost": 100, "radius": 7.5, "mult": 3.2, "spread": [0.95, 1.05], "knockback": 12, "inv": 0.9 },
   "waves": {
