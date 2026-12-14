@@ -12,7 +12,8 @@ fail() { echo "確認失敗：$1" >&2; exit 1; }
 gh api --paginate "$R/issues/comments?since=$SINCE&per_page=100" --jq '.[]|{n:(.issue_url|split("/")|last),id,at:.created_at,body}' > "$T/a" || fail "Issue/PR のコメント"
 gh api --paginate "$R/pulls/comments?since=$SINCE&per_page=100" --jq '.[]|{n:(.pull_request_url|split("/")|last),id,at:.created_at,body}' > "$T/b" || fail "PR の行コメント"
 : > "$T/c"
-for n in $(gh api "$R/pulls?state=all&sort=updated&direction=desc&per_page=30" --jq ".[]|select(.updated_at>=\"$SINCE\")|.number") ; do
+gh api --paginate "$R/pulls?state=all&sort=updated&direction=desc&per_page=100" --jq ".[]|select(.updated_at>=\"$SINCE\")|.number" > "$T/prs" || fail "PR 一覧"
+for n in $(cat "$T/prs"); do
   gh api --paginate "$R/pulls/$n/reviews?per_page=100" --jq ".[]|select(.body!=\"\")|{n:\"$n\",id,at:.submitted_at,body}" >> "$T/c" || fail "PR #$n のレビュー"
 done
 cat "$T/a" "$T/b" "$T/c" | node -e '
