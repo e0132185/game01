@@ -41,9 +41,15 @@ export function createView(stage, fxCfg, combatCfg, content) {
     meshes.delete(id);
   }
 
+  const D = fxCfg.deflect;
+  function removeProjectile(m) {
+    scene.remove(m);
+    m.traverse(part => { part.geometry.dispose(); part.material.dispose(); });
+  }
+
   function reset(w) {
     for (const id of [...meshes.keys()]) removeEnemy(id);
-    for (const m of projs.values()) scene.remove(m); projs.clear();
+    for (const m of projs.values()) removeProjectile(m); projs.clear();
     fx.clear(); hud.reset(); shake = 0; world = w;
     player.g.rotation.set(0, PI, 0); player.g.visible = true;
   }
@@ -102,11 +108,32 @@ export function createView(stage, fxCfg, combatCfg, content) {
         }
         case 'wispFire': {
           const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), addM(0x9ff0ff, { opacity: 0.95 }));
-          m.position.set(ev.x, 1.2, ev.z); scene.add(m); projs.set(ev.id, m); sfx(820, 0.15, 'sine', 0.03, 0.5);
+          m.position.set(ev.x, D.height, ev.z); scene.add(m); projs.set(ev.id, m); sfx(820, 0.15, 'sine', 0.03, 0.5);
           break;
         }
-        case 'projHit': fx.ring(ev.x, ev.z, 0.2, 1.2, 0x9ff0ff, 0.3, 1); break;
-        case 'projGone': { const m = projs.get(ev.id); if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); projs.delete(ev.id); } break; }
+        case 'projCut':
+          fx.shatter(ev.x, ev.z, D);
+          sfx(...D.cutSound);
+          break;
+        case 'projReflect': {
+          const m = projs.get(ev.id);
+          if (m) {
+            m.material.color.set(D.gold);
+            // ローカル +Z を進行方向に向け、先端が後ろへ細くなる残光を付ける。
+            const geo = new THREE.ConeGeometry(D.trailWidth, D.trailLength, 8);
+            geo.rotateX(-PI / 2);
+            geo.translate(0, 0, -D.trailLength / 2);
+            m.add(new THREE.Mesh(geo, addM(D.gold, { opacity: D.trailOpacity })));
+          }
+          fx.ring(ev.x, ev.z, 0.2, D.flashRadius, D.gold, D.duration, D.height);
+          sfx(...D.reflectSound);
+          break;
+        }
+        case 'projHit':
+          if (ev.reflected) fx.shatter(ev.x, ev.z, D, D.gold);
+          else fx.ring(ev.x, ev.z, 0.2, 1.2, 0x9ff0ff, 0.3, 1);
+          break;
+        case 'projGone': { const m = projs.get(ev.id); if (m) { removeProjectile(m); projs.delete(ev.id); } break; }
         case 'gameOver': hud.showEnd(false, w); break;
         case 'win': setTimeout(() => hud.showEnd(true, w), fxCfg.winDelayMs); break;
       }
@@ -157,7 +184,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
         m.bar.f.scale.x = Math.max(0.001, e.hp / e.maxHp); m.bar.g.visible = e.hp < e.maxHp;
       }
     }
-    for (const p of world.proj) { const m = projs.get(p.id); if (m) { m.position.set(p.x, 1.2, p.z); m.scale.setScalar(1 + Math.sin(T * 30) * 0.15); } }
+    for (const p of world.proj) { const m = projs.get(p.id); if (m) { m.position.set(p.x, D.height, p.z); if (p.owner === 'player') m.rotation.y = Math.atan2(p.vx, p.vz); m.scale.setScalar(1 + Math.sin(T * 30) * 0.15); } }
   }
 
   function updateCamera(dt) {
