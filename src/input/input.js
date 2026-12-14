@@ -31,7 +31,7 @@ export function createInput({ onAction, onEnter }) {
     el.addEventListener('touchend', stop, { passive: false });
   }
   const stopDuringPlay = e => {
-    if (e.target.id !== 'cameraMode' && playing() && !$('start').contains(e.target) && !$('again').contains(e.target)) stop(e);
+    if (e.target.id !== 'cameraMode' && e.target.id !== 'keepPortrait' && playing() && !$('start').contains(e.target) && !$('again').contains(e.target)) stop(e);
   };
   // Also cover alternating taps on the controls and the surrounding playfield.
   // No document-wide double-tap timer: it can suppress a subsequent menu click.
