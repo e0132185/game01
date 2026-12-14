@@ -27,7 +27,9 @@ export function createDirections(vector, warning) {
     const dx = e.x - p.x, dz = e.z - p.z, m = cam.matrixWorld.elements;
     // カメラの右軸を地面上で90度回し、浅い俯角でも後方を正しく示す。
     const right = dx * m[0] + dz * m[2], back = dz * m[0] - dx * m[2];
-    if (!danger || back <= 0) {
+    // 固定視点では画面奥も主人公の背中側になり得る。振りかぶり開始時の sim 判定を使う。
+    const behindPlayer = winding(e) && e.windMul > 1;
+    if (!danger || (back <= 0 && !behindPlayer)) {
       vector.set(e.x, e.h ? e.h / 2 : 1, e.z).project(cam);
       if (vector.z >= -1 && vector.z <= 1 && Math.abs(vector.x) < 0.97 && Math.abs(vector.y) < 0.97) return;
     }

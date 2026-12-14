@@ -14,7 +14,7 @@ test('画面外の敵・画面内の後方予兆・接近弾を優先順で表�
   globalThis.innerHeight = 844;
   try {
     const draw = createDirections({ set(x, y, z) {
-      return { project: () => ({ x, y: z, z: 0 }) };
+      return { project: () => Object.assign(this, { x, y: z, z: 0 }) };
     } }, { color: '#ff3147', lead: 0.85, sound: { interval: 0.28 } });
     const enemies = [
       { kind: 'red', x: 0, z: 0 },
@@ -98,4 +98,44 @@ test('左右の警告は一動作一回、同時攻撃は近い順、再戦で�
   warn(w, slots);
   warn({ ...w, time: 0 }, slots);
   assert.deepEqual(heard, [-1, 1, -1, -1]);
+});
+
+test('固定視点の画面奥でも主人公の背中側なら、最初の判定まで0.8秒以上警告する', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { createWorld } = await import('../src/sim/world.js');
+  const { spawnEnemy, updateEnemies } = await import('../src/sim/enemies.js');
+  const cfg = JSON.parse(readFileSync(new URL('../data/combat.json', import.meta.url)));
+  const hud = { style: {}, appendChild() {} };
+  globalThis.document = {
+    createElement: () => ({ style: { setProperty() {} }, setAttribute() {} }),
+    getElementById: () => hud,
+  };
+  globalThis.innerWidth = 844;
+  globalThis.innerHeight = 390;
+  try {
+    for (const behind of [false, true]) {
+      const w = createWorld(cfg);
+      const p = w.player;
+      p.face = behind ? 0 : Math.PI;
+      const e = spawnEnemy(w, 'red', [p.x, p.z - 1.5]);
+      e.cool = 0;
+      const cam = { matrixWorld: { elements: [1, 0, 0] } };
+      const draw = createDirections({ x: 0, y: 0, z: 0, set() { return this; }, project() {} },
+        { color: '#ff3147', sound: { interval: 0.28 } });
+      let frames = 0;
+      do {
+        updateEnemies(w, cfg.fixedStep);
+        draw(w, cam, 0.26);
+        assert.equal(Boolean(hud.style.backgroundImage), behind && !e.hitDone);
+        if (behind) p.face = Math.PI; // 振り返っても開始時の判定を維持
+        if (!e.hitDone) frames++;
+      } while (!e.hitDone && frames < 120);
+      assert.ok(e.hitDone);
+      assert.ok(frames * cfg.fixedStep >= (behind ? 0.8 : 0.4));
+    }
+  } finally {
+    delete globalThis.document;
+    delete globalThis.innerWidth;
+    delete globalThis.innerHeight;
+  }
 });
