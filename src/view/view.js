@@ -1,5 +1,6 @@
 // sim の状態を読んで描画し、sim のイベントに演出（エフェクト・音・揺れ・HUD）で応える。
 // view は sim の状態を書き換えない。
+import { createCameraRig } from './camera.js';
 import { createScene, addM } from './scene.js';
 import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
 import { createFx } from './fx.js';
@@ -13,7 +14,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createView(stage, fxCfg, combatCfg, content) {
-  const { renderer, scene, cam, petals } = createScene(stage, fxCfg, combatCfg.arena);
+  const { renderer, scene, cam, petals, sky, hideObstructions } = createScene(stage, fxCfg, combatCfg.arena);
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
@@ -21,7 +22,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const player = makePlayer(); scene.add(player.g);
   const meshes = new Map(); // 敵 id → 見た目
   const projs = new Map();  // 弾 id → mesh
-  const camOff = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const rig = createCameraRig(cam, fxCfg.camera);
   let shake = 0, T = 0, world = null;
   const S = fxCfg.shake, C = fxCfg.camera;
   scene.fog.near = C.fogNear;
@@ -49,6 +50,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   }
 
   function reset(w) {
+    rig.reset();
     for (const id of [...meshes.keys()]) removeEnemy(id);
     for (const m of projs.values()) removeProjectile(m); projs.clear();
     fx.clear(); hud.reset(); shake = 0; world = w;
@@ -189,15 +191,6 @@ export function createView(stage, fxCfg, combatCfg, content) {
     document.getElementById('bA').classList.toggle('reflect-now', signal);
   }
 
-  function updateCamera(dt) {
-    const P = world.player, port = innerWidth < innerHeight, b = world.bossId ? C.bossZoom : 1;
-    const base = port ? C.portrait : C.landscape;
-    camOff.set(0, base[0] * b, base[1] * b);
-    cam.position.lerp(tmp.set(P.x, 0, P.z).add(camOff), Math.min(1, dt * C.follow));
-    if (shake > 0) { cam.position.x += rnd(-1, 1) * shake * C.shakeAmp; cam.position.y += rnd(-1, 1) * shake * C.shakeAmp; }
-    camLook.set(P.x, 1, P.z); cam.lookAt(camLook);
-  }
-
   // 毎フレーム呼ぶ。dt は実時間。
   function frame(dt) {
     T += dt;
@@ -205,14 +198,20 @@ export function createView(stage, fxCfg, combatCfg, content) {
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);
     fx.update(dt * ts);
-    if (world) { syncPlayer(); syncEnemies(); updateCamera(dt); }
+    if (world) {
+      rig.update(world, dt, shake * C.shakeAmp);
+      hideObstructions(world.player);
+      syncPlayer();
+      syncEnemies();
+    }
     else { const a = T * C.titleOrbit; cam.position.set(Math.sin(a) * 24, 9, Math.cos(a) * 24); cam.lookAt(0, 2, -6); }
     shake = Math.max(0, shake - dt * C.shakeDecay);
+    sky.position.copy(cam.position);
     cam.updateMatrixWorld();
     hud.update(dt, world, cam, C.indicatorRadius);
     renderer.render(scene, cam);
     devHud?.frame(performance.now());
   }
 
-  return { reset, handle, frame };
+  return { reset, handle, frame, worldMove: rig.move };
 }

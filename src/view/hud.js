@@ -37,6 +37,7 @@ export function createHud(content) {
     for (let i = pops.length - 1; i >= 0; i--) {
       const q = pops[i]; q.t += dt; q.p.y += dt * 1.6;
       tmp.copy(q.p).project(cam);
+      q.el.hidden = tmp.z > 1 || tmp.z < -1;
       const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight;
       q.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.15 - q.t) * 3})`;
       q.el.style.opacity = 1 - Math.max(0, q.t - 0.5) / 0.35;

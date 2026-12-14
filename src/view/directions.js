@@ -43,7 +43,7 @@ export function createDirections(vector) {
       const wisp = enemy.kind === 'wisp';
       el.style.color = wisp ? '#75edff' : '#ff9885';
       el.style.transform = 'translate(' + (innerWidth / 2 + r * Math.cos(angle)) + 'px,' +
-        (innerHeight / 2 + ry * Math.sin(angle)) + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
+        (innerHeight * 0.57 + ry * Math.sin(angle)) + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
       el.style.borderLeft = wisp ? '3px solid white' : '';
     }
   };

@@ -34,7 +34,7 @@ async function boot() {
     const dt = Math.min(combat.maxFrame, (now - last) / 1000); last = now;
     if (world) {
       acc += dt;
-      while (acc >= FIX) { step(world, input.move(), FIX); acc -= FIX; }
+      while (acc >= FIX) { step(world, view.worldMove(input.move()), FIX); acc -= FIX; }
       view.handle(drainEvents(world));
     }
     view.frame(dt);
