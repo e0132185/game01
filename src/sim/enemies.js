@@ -116,22 +116,27 @@ function updateOni(w, e, dt, dx, dz, d, face) {
   const O = w.cfg.oni, P = w.player, rng = w.rng;
   const boss = e.kind === 'boss', B = w.cfg.enemies.boss;
   const rage = boss && e.hp < e.maxHp * B.rageAt, sp = e.spd * (rage ? B.rageSpeed : 1);
+  // 叩きつけの待ち時間は殴っている間も進める（連続攻撃中に叩きつけが来なくなるのを防ぐ）
+  if (boss && e.state !== 'slam') e.slamCd -= dt;
   if (e.state === 'chase') {
     e.rot = angLerp(e.rot, face, Math.min(1, dt * O.turnRate));
     if (d > e.range * O.approach && !P.dead) { moveE(w, e, dx / d * sp * dt, dz / d * sp * dt); e.walk += dt * sp * 2.5; }
     e.cool -= dt;
     if (boss) {
-      e.slamCd -= dt;
       if (e.slamCd <= 0 && d < B.slamRange && !P.dead) {
         e.state = 'slam'; e.t = 0; e.slamK = 0;
         emit(w, 'slamStart', { id: e.id, x: e.x, z: e.z, r: B.slamRadius });
         return;
       }
     }
-    if (d < e.range && e.cool <= 0 && !P.dead) { e.state = 'wind'; e.t = 0; }
+    if (d < e.range && e.cool <= 0 && !P.dead) {
+      // 主人公の背中側からの攻撃は振りかぶりを長くし、警告に気づいて避ける時間を作る
+      const behind = (Math.sin(P.face) * -dx + Math.cos(P.face) * -dz) / d < O.behindDot;
+      e.state = 'wind'; e.t = 0; e.windMul = behind ? O.behindWindup : 1;
+    }
   } else if (e.state === 'wind') {
     e.t += dt;
-    e.windup = boss ? (rage ? B.rageWindup : B.windup) : O.windup;
+    e.windup = (boss ? (rage ? B.rageWindup : B.windup) : O.windup) * (e.windMul || 1);
     e.rot = angLerp(e.rot, face, Math.min(1, dt * O.windupTurnRate));
     if (e.t >= e.windup) { e.state = 'strike'; e.t = 0; e.hitDone = false; }
   } else if (e.state === 'strike') {
