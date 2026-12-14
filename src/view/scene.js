@@ -7,7 +7,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export const M = c => new THREE.MeshLambertMaterial({ color: c });
 export const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
 export const addM = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }, o || {}));
-const shM = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false });
+const shM = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.65, depthWrite: false });
 const shG = new THREE.CircleGeometry(1, 20);
 export function shadow(r) { const m = new THREE.Mesh(shG, shM); m.rotation.x = -PI / 2; m.position.y = 0.03; m.scale.setScalar(r); return m; }
 

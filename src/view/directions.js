@@ -1,50 +1,69 @@
-// 画面外の敵を主人公の周囲に集約する。画面下の操作部や端末の切り欠きから離す。
+import { incoming, winding } from './threat.js';
+
 const count = 12;
 const turn = 2 * Math.PI;
 export function sector(angle) {
   return (Math.round(angle * count / turn) + count) % count;
 }
 
-export function createDirections(vector) {
+export function createDirections(vector, warning) {
+  const hud = document.getElementById('hud');
   const slots = Array.from({ length: count }, () => {
     const el = document.createElement('div');
     el.hidden = true;
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;filter:drop-shadow(0 1px 2px #170c22)';
-    el.innerHTML = '<div style="width:20px;height:18px;background:currentColor;clip-path:polygon(100% 50%,0 0,23% 50%,0 100%)"></div>';
-    document.getElementById('hud').appendChild(el);
+    el.className = 'bearing';
+    hud.appendChild(el);
     return { el };
   });
+  function mark(p, e, cam, danger) {
+    const dx = e.x - p.x, dz = e.z - p.z, m = cam.matrixWorld.elements;
+    // カメラの右軸を地面上で90度回し、浅い俯角でも後方を正しく示す。
+    const right = dx * m[0] + dz * m[2], back = dz * m[0] - dx * m[2];
+    if (!danger || back <= 0) {
+      vector.set(e.x, e.h ? e.h / 2 : 1, e.z).project(cam);
+      if (vector.z >= -1 && vector.z <= 1 && Math.abs(vector.x) < 0.97 && Math.abs(vector.y) < 0.97) return;
+    }
+    const angle = Math.atan2(back, right);
+    const s = slots[sector(angle)], distance = dx * dx + dz * dz;
+    const priority = danger ? 2 : e.kind === 'wisp' ? 1 : 0;
+    if (s.enemy && (s.priority > priority || (s.priority === priority && s.distance <= distance))) return;
+    s.enemy = e;
+    s.priority = priority;
+    s.distance = distance;
+    s.angle = sector(angle) * turn / count;
+  }
   return (world, cam, radius) => {
     for (const s of slots) s.enemy = null;
     if (world?.phase === 'play' && !world.player.dead) {
-      const p = world.player;
+      const p = world.player, wisp = world.cfg.enemies.wisp;
       for (const e of world.enemies) {
         if (e.dead) continue;
-        vector.set(e.x, e.h / 2, e.z).project(cam);
-        if (vector.z >= -1 && vector.z <= 1 && Math.abs(vector.x) < 0.97 && Math.abs(vector.y) < 0.97) continue;
-        // 投影後の座標はカメラ後方で反転する。地面上の方向をカメラの軸に投影。
-        const dx = e.x - p.x, dz = e.z - p.z, m = cam.matrixWorld.elements;
-        const angle = Math.atan2(-dx * m[4] - dz * m[6], dx * m[0] + dz * m[2]);
-        const s = slots[sector(angle)], distance = dx * dx + dz * dz;
-        if (s.enemy && (s.enemy.kind === 'wisp') !== (e.kind === 'wisp')) {
-          if (e.kind !== 'wisp') continue;
-        } else if (s.enemy && s.distance <= distance) continue;
-        s.enemy = e;
-        s.distance = distance;
-        s.angle = angle;
+        const danger = winding(e) || e.state === 'slam' || (e.kind === 'wisp' && e.cool < wisp.aimHold);
+        mark(p, e, cam, danger);
+      }
+      for (const shot of world.proj) {
+        if (incoming(shot, p, wisp.projHitRadius, warning.lead)) mark(p, shot, cam, true);
       }
     }
     const r = Math.min(innerWidth, innerHeight) * radius;
     const ry = Math.max(r, innerHeight * 0.19);
-    for (const { el, enemy, angle } of slots) {
+    const edges = [];
+    for (const { el, enemy, angle, priority } of slots) {
       el.hidden = !enemy;
       if (!enemy) continue;
-      const wisp = enemy.kind === 'wisp';
-      el.style.color = wisp ? '#75edff' : '#ff9885';
-      el.style.transform = 'translate(' + (innerWidth / 2 + r * Math.cos(angle)) + 'px,' +
-        (innerHeight * 0.57 + ry * Math.sin(angle)) + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
-      el.style.borderLeft = wisp ? '3px solid white' : '';
+      const x = Math.cos(angle), y = Math.sin(angle), danger = priority === 2;
+      el.className = danger ? 'bearing danger' : 'bearing';
+      el.style.color = danger ? warning.color : enemy.kind === 'wisp' ? '#75edff' : '#ff9885';
+      el.style.transform = 'translate(' + (innerWidth / 2 + r * x) + 'px,' +
+        (innerHeight * 0.57 + ry * y) + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
+      el.style.borderLeft = enemy.kind === 'wisp' ? '3px solid white' : '';
+      if (danger) {
+        const scale = 50 / Math.max(Math.abs(x), Math.abs(y));
+        const pos = Math.round(50 + x * scale) + '% ' + Math.round(50 + y * scale) + '%';
+        edges.push('radial-gradient(ellipse 24% 16% at ' + pos + ', ' + warning.color + 'b0, transparent)');
+      }
     }
+    hud.style.backgroundImage = edges.join(',');
   };
 }

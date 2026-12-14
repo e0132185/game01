@@ -17,8 +17,8 @@ export function createCameraRig(cam, cfg) {
   let yaw = 0, mode = cfg.mode, distance = 0, height = 0;
   const toggle = document.getElementById('cameraMode');
   function label() {
-    toggle.textContent = mode === 'A' ? 'A　固定' : 'B　背後';
-    toggle.setAttribute('aria-label', toggle.textContent + '視点。タップで切替');
+    toggle.textContent = mode === 'A' ? '視点 A 固定 ⇄' : '視点 B 背後 ⇄';
+    toggle.setAttribute('aria-label', toggle.textContent + '。タップで切替');
   }
   label();
   toggle.addEventListener('click', () => {

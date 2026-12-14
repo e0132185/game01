@@ -4,10 +4,10 @@ import { createDirections } from "./directions.js";
 import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 
-export function createHud(content) {
+export function createHud(content, warning) {
   const pops = [];
   const tmp = new THREE.Vector3();
-  const directions = createDirections(new THREE.Vector3());
+  const directions = createDirections(new THREE.Vector3(), warning);
   let bannerT = 0, flashT = 0;
 
   function banner(txt, dur, cls) { const b = $('banner'); b.textContent = txt; b.className = 'on ' + (cls || ''); bannerT = dur; }

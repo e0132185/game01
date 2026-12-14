@@ -1,5 +1,6 @@
 // sim の状態を読んで描画し、sim のイベントに演出（エフェクト・音・揺れ・HUD）で応える。
 // view は sim の状態を書き換えない。
+import { winding } from './threat.js';
 import { createCameraRig } from './camera.js';
 import { createScene, addM } from './scene.js';
 import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
@@ -18,7 +19,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
-  const hud = createHud(content);
+  const hud = createHud(content, fxCfg.warning);
   const player = makePlayer(); scene.add(player.g);
   const meshes = new Map(); // 敵 id → 見た目
   const projs = new Map();  // 弾 id → mesh
@@ -31,8 +32,24 @@ export function createView(stage, fxCfg, combatCfg, content) {
 
   const opening = fxCfg.wispOpening;
   const ring = makeOpeningRing(opening);
+  // 全個体で扇形を共有。親モデルの倍率は射程に含めない。
+  const W = fxCfg.warning, O = combatCfg.oni;
+  const half = Math.acos(O.frontDot);
+  const fan = new THREE.Group();
+  for (const [inner, opacity] of [[0, W.fill], [1 - W.rim, 0.94]]) {
+    const part = new THREE.Mesh(new THREE.RingGeometry(inner, 1, 48, 1, -PI / 2 - half, half * 2),
+      new THREE.MeshBasicMaterial({ color: W.color, transparent: true, opacity, depthWrite: false }));
+    part.rotation.x = -PI / 2;
+    fan.add(part);
+  }
   function addEnemy(id, kind, x, z) {
     const m = kind === 'wisp' ? makeWisp(ring.clone()) : makeOni(kind);
+    if (kind !== 'wisp') {
+      m.fan = fan.clone();
+      m.fan.visible = false;
+      m.fan.position.y = W.height / m.scale;
+      m.g.add(m.fan);
+    }
     m.g.position.set(x, 0, z); scene.add(m.g);
     if (kind !== 'boss') m.bar = makeBar(scene);
     meshes.set(id, m);
@@ -153,6 +170,10 @@ export function createView(stage, fxCfg, combatCfg, content) {
     for (const e of world.enemies) {
       const m = meshes.get(e.id); if (!m) continue;
       const g = m.g;
+      if (m.fan) {
+        m.fan.visible = !e.dead && !world.player.dead && world.phase === 'play' && winding(e);
+        if (m.fan.visible) m.fan.scale.setScalar((e.range + O.reachBonus) / m.scale);
+      }
       if (m.ring) m.ring.visible = !e.dead && (e.tired > 0 || e.stun > 0);
       if (e.dead) { g.scale.setScalar(Math.max(0.01, 1 - e.t / 0.5) * m.scale); g.position.set(e.x, e.y, e.z); continue; }
       for (const mt of m.mats) mt.emissive.setScalar(e.flash > 0 ? 0.7 : 0);
