@@ -5,6 +5,7 @@ import { createCameraRig } from './camera.js';
 import { createScene, addM } from './scene.js';
 import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
 import { makeHero } from './hero.js';
+import { makeHeroSprite } from './hero-sprite.js';
 import { createFx } from './fx.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
@@ -21,9 +22,27 @@ export function createView(stage, fxCfg, combatCfg, content) {
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
   const hud = createHud(content, fxCfg.warning);
-  // 主人公：段階 5 の A（手続き生成 3D、hero.js）。?hero=v0 または #hero-v0 で v0 のモデルと見比べられる
-  const heroV0 = new URLSearchParams(location.search).get('hero') === 'v0' || location.hash === '#hero-v0';
-  const player = heroV0 ? makePlayer() : makeHero(); scene.add(player.g);
+  // 主人公：段階 5 の比較。A＝手続き生成 3D（hero.js）、C＝2D スプライト（hero-sprite.js）。
+  // 画面右上のボタンで切り替える（選んだ方は次回も使う）。?hero=c / ?hero=a でも指定できる。
+  // ?hero=v0 または #hero-v0 で v0 のモデルと見比べられる（ボタンは出さない）
+  const q = new URLSearchParams(location.search).get('hero');
+  const heroV0 = q === 'v0' || location.hash === '#hero-v0';
+  const heroes = heroV0 ? { v0: makePlayer() } : { A: makeHero(), C: makeHeroSprite(combatCfg) };
+  let heroKey = heroV0 ? 'v0' : (q || '').toUpperCase();
+  if (!heroes[heroKey]) { try { heroKey = localStorage.getItem('game01.hero'); } catch { heroKey = null; } }
+  if (!heroes[heroKey]) heroKey = 'A';
+  let player = heroes[heroKey]; scene.add(player.g);
+  const heroBtn = document.getElementById('heroMode');
+  const heroLabel = () => { if (!heroBtn) return; heroBtn.textContent = heroKey === 'C' ? '主人公 C 絵 ⇄' : '主人公 A 3D ⇄'; heroBtn.setAttribute('aria-label', heroBtn.textContent + '。タップで切替'); };
+  heroLabel();
+  if (heroBtn && !heroV0) heroBtn.addEventListener('click', () => {
+    const prev = player;
+    heroKey = heroKey === 'A' ? 'C' : 'A'; player = heroes[heroKey];
+    scene.remove(prev.g); scene.add(player.g);
+    player.g.position.copy(prev.g.position); player.g.visible = prev.g.visible; player.reset?.();
+    try { localStorage.setItem('game01.hero', heroKey); } catch { /* 保存できなくても切替は効く */ }
+    heroLabel(); heroBtn.blur();
+  });
   const meshes = new Map(); // 敵 id → 見た目
   const projs = new Map();  // 弾 id → mesh
   const rig = createCameraRig(cam, fxCfg.camera);
@@ -167,7 +186,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     g.rotation.x = P.dash > 0 ? 0.35 : 0;
     g.position.set(P.x, P.moving && P.swing <= 0 && P.dash <= 0 ? Math.abs(Math.sin(P.walk)) * 0.09 : 0, P.z);
     g.visible = P.blink > 0 ? Math.floor(T * 20) % 2 === 0 : true;
-    player.update?.(dt, P);
+    player.update?.(dt, P, cam);
   }
 
   function syncEnemies() {
@@ -223,6 +242,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);
     fx.update(dt * ts);
+    if (heroBtn) heroBtn.hidden = heroV0 || !world || world.phase !== 'play';
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
       hideObstructions(world.player);

@@ -76,6 +76,7 @@ h1,h2,.min{font-family:"Shippori Mincho B1",serif}
 .bearing.danger{filter:drop-shadow(0 0 2px white) drop-shadow(0 1px 4px #5c0715)}
 @keyframes warn{to{transform:scale(1.2);opacity:.72}}
 #cameraMode{position:fixed;top:calc(env(safe-area-inset-top) + 40px);right:calc(env(safe-area-inset-right) + 10px);background:#21142bdd;color:#ffedc3;border:1px solid #ecc48d99;border-radius:22px;min-height:40px;padding:0 8px;touch-action:manipulation;font:bold 12px sans-serif}
+#heroMode{position:fixed;top:calc(env(safe-area-inset-top) + 88px);right:calc(env(safe-area-inset-right) + 10px);background:#21142bdd;color:#ffedc3;border:1px solid #ecc48d99;border-radius:22px;min-height:40px;padding:0 8px;touch-action:manipulation;font:bold 12px sans-serif}
 #keys{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 8px);transform:translateX(-50%);margin:0;font-size:13px;color:rgba(255,255,255,.6);white-space:nowrap;pointer-events:none}
 @media (pointer:coarse){#keys{display:none}}
 </style>
@@ -84,6 +85,7 @@ h1,h2,.min{font-family:"Shippori Mincho B1",serif}
   <div id="btns"><button id="bA" aria-label="斬る">斬</button><button id="bD" aria-label="避ける">避</button><button id="bS" aria-label="祓い">祓</button></div>
 </div>
 <button id="cameraMode" hidden></button>
+<button id="heroMode" hidden></button>
 <p id="keys">移動 WASD・矢印 ／ 斬 J・Space ／ 避 K・Shift ／ 祓 L・E</p>
 
 <style>
@@ -126,6 +128,7 @@ body:has(#title:not([hidden])) :is(#hud,#pad,#keys){visibility:hidden}
   #bn{font-size:15px}
   .bb{height:10px}
   #cameraMode{top:calc(env(safe-area-inset-top) + 34px);min-height:44px}
+  #heroMode{top:calc(env(safe-area-inset-top) + 84px);min-height:44px}
   #banner{font-size:clamp(22px,6vh,36px);top:19%}
   .danger-label{top:37%;font-size:clamp(16px,4.4vh,21px)}
 }
