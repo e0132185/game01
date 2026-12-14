@@ -50,3 +50,21 @@ export function facingLeft(face, yaw, prev = false) {
   if (Math.abs(side) < 0.2) return prev;
   return side < 0;
 }
+
+// 正式な絵の sprites.json を検証する。問題があれば理由（文字列）、なければ null
+export function checkSheet(j, width, height) {
+  const posInt = v => Number.isInteger(v) && v > 0, nonNeg = v => Number.isInteger(v) && v >= 0;
+  if (!j || !posInt(j.frameW) || !posInt(j.frameH)) return 'frameW・frameH は正の整数';
+  if (!posInt(width) || !posInt(height) || width % j.frameW || height % j.frameH) return '画像の幅・高さがコマの大きさで割り切れない';
+  const cols = width / j.frameW, rows = height / j.frameH;
+  for (const n of Object.keys(DEFAULT_ANIMS)) {
+    const a = j.anims?.[n];
+    if (!a) return n + ' がない';
+    if (!nonNeg(a.row) || a.row >= rows) return n + ' の row が範囲外';
+    if (!posInt(a.frames) || a.frames > cols) return n + ' の frames が範囲外';
+    if (a.contact != null && (!nonNeg(a.contact) || a.contact >= a.frames)) return n + ' の contact が範囲外';
+  }
+  if (j.foot != null && !(j.foot > 0 && j.foot <= 1)) return 'foot は 0〜1';
+  if (j.height != null && !(j.height > 0)) return 'height は正の数';
+  return null;
+}
