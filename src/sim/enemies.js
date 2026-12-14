@@ -1,5 +1,5 @@
 // 敵（鬼・鬼火・大鬼）と弾。状態遷移とダメージ判定だけを持ち、見た目は view が決める。
-import { angLerp, PI } from './util.js';
+import { angLerp, angDiff, clamp, PI } from './util.js';
 import { emit } from './world.js';
 import { hurtPlayer, gainXp } from './player.js';
 
@@ -106,7 +106,7 @@ function updateWisp(w, e, dt, dx, dz, d) {
   if (!P.dead) e.cool -= dt;
   if (e.cool <= 0) {
     e.cool = rng.range(s.fireCool[0], s.fireCool[1]);
-    const p = { id: w.nextId++, x: e.x, z: e.z, vx: dx / d * s.projSpeed, vz: dz / d * s.projSpeed, life: s.projLife, dmg: e.dmg };
+    const p = { id: w.nextId++, from: e.id, owner: 'enemy', x: e.x, z: e.z, vx: dx / d * s.projSpeed, vz: dz / d * s.projSpeed, life: s.projLife, dmg: e.dmg };
     w.proj.push(p);
     emit(w, 'wispFire', { id: p.id, from: e.id, x: p.x, z: p.z });
   }
@@ -158,16 +158,61 @@ function updateOni(w, e, dt, dx, dz, d, face) {
 }
 
 export function updateProjectiles(w, dt) {
-  const P = w.player, s = w.cfg.enemies.wisp;
+  const P = w.player, s = w.cfg.enemies.wisp, D = w.cfg.deflect;
   for (let i = w.proj.length - 1; i >= 0; i--) {
     const p = w.proj[i];
     p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt;
     let gone = p.life <= 0;
-    const d = Math.hypot(p.x - P.x, p.z - P.z);
-    if (d < s.projHitRadius && !P.dead && P.dash <= 0 && P.inv <= 0) {
-      hurtPlayer(w, p.dmg); gone = true;
-      emit(w, 'projHit', { id: p.id, x: p.x, z: p.z });
+    if (p.owner === 'player') {
+      // 弾き返した弾：敵に当たる
+      for (const e of w.enemies) {
+        if (e.dead || gone) continue;
+        const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
+        if (d < e.r + D.reflectHitRadius) {
+          hurtEnemy(w, e, p.dmg, p.vx / D.reflectSpeed, p.vz / D.reflectSpeed, D.reflectKnockback, true);
+          emit(w, 'projHit', { id: p.id, x: p.x, z: p.z, reflected: true });
+          gone = true;
+        }
+      }
+    } else {
+      const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz);
+      if (!gone && canCut(w, P, dx, dz, d)) {
+        if (d <= D.reflectDist) reflect(w, p); else gone = true;
+        P.sp = Math.min(100, P.sp + D.spGain);
+        if (gone) emit(w, 'projCut', { id: p.id, x: p.x, z: p.z });
+      } else if (d < s.projHitRadius && !P.dead && P.dash <= 0 && P.inv <= 0) {
+        hurtPlayer(w, p.dmg); gone = true;
+        emit(w, 'projHit', { id: p.id, x: p.x, z: p.z });
+      }
     }
     if (gone) { w.proj.splice(i, 1); emit(w, 'projGone', { id: p.id }); }
   }
+}
+
+// 斬撃の有効時間中で、正面の範囲内にある弾は斬れる（三段目は全方位）
+function canCut(w, P, dx, dz, d) {
+  const D = w.cfg.deflect;
+  if (P.dead || P.swing <= 0) return false;
+  const k = clamp(1 - P.swing / P.swingDur, 0, 1);
+  if (k < D.cutFrom || k > D.cutTo || d > D.range) return false;
+  const arc = P.combo === 2 ? w.cfg.attack.finisherArc : D.arc;
+  return Math.abs(angDiff(Math.atan2(dx, dz), P.face)) <= arc;
+}
+
+// 引きつけて斬った弾は、撃った人魂（いなければ一番近い敵）へ飛んでいく
+function reflect(w, p) {
+  const P = w.player, D = w.cfg.deflect;
+  let t = w.enemies.find(e => e.id === p.from && !e.dead), bd = 1e9;
+  if (!t) for (const e of w.enemies) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.x - p.x, e.z - p.z);
+    if (d < bd) { bd = d; t = e; }
+  }
+  let vx = -p.vx, vz = -p.vz;
+  if (t) { vx = t.x - p.x; vz = t.z - p.z; }
+  const l = Math.hypot(vx, vz) || 1;
+  p.owner = 'player'; p.vx = vx / l * D.reflectSpeed; p.vz = vz / l * D.reflectSpeed;
+  p.life = D.reflectLife; p.dmg = Math.round(P.atk * D.reflectMult);
+  w.hitStop = w.cfg.hitStop.hit;
+  emit(w, 'projReflect', { id: p.id, x: p.x, z: p.z, target: t ? t.id : null });
 }
