@@ -25,6 +25,10 @@ const factory = new Function('document', 'addEventListener', source.replace('exp
   }
   assert(!send(elements.start,'touchend').defaultPrevented,'title click precursor preserved');
   elements.title.hidden=true;
+  for (const id of ['keepPortrait', 'cameraMode']) {
+    const button = Object.assign(target(id, doc), { id });
+    assert(!send(button, 'touchend').defaultPrevented, id + ' tap works in combat');
+  }
   for(const id of ['bA','bD','bS']){
     for(const event of ['touchstart','touchend'])assert(elements[id].handlers[event].every(h=>h.opts?.passive===false),'nonpassive '+event);
   }

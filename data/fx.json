@@ -8,9 +8,16 @@
     "radius": 0.93, "pulse": 0.08, "frequency": 3, "innerRadiusRatio": 0.83,
     "groundY": 0.055, "opacity": 0.94
   },
+  "warning": {
+    "sound": { "notes": [880, 1320], "spacing": 0.095, "duration": 0.16, "volume": 0.105, "interval": 0.28, "pan": 0.9 },
+    "color": "#ff3147", "lead": 0.85, "fill": 0.32, "rim": 0.055, "height": 0.045 },
   "camera": {
     "fogNear": 34, "fogFar": 78, "indicatorRadius": 0.26,
-    "landscape": [14, 13], "portrait": [18, 14], "bossZoom": 1.18, "follow": 6,
+    "mode": "A", "turnRate": 2.4, "steerLimit": 1.1,
+    "_layout": "[高さ, 距離, 下寄せ角(rad)]",
+    "A": { "landscape": [5.6, 10.5, 0.12], "portrait": [6.4, 12.2, 0.125] },
+    "B": { "landscape": [3.2, 7.6, 0.12], "portrait": [3.6, 8.6, 0.14] },
+    "bossZoom": 1.18, "follow": 6,
     "shakeAmp": 0.45, "shakeDecay": 1.6, "titleOrbit": 0.07
   },
   "shake": {

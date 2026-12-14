@@ -1,12 +1,13 @@
 // レンダラー・ライト・境内の背景・桜の花びら。THREE は ES Modules（r187）。
 import * as THREE from 'three';
+import { makeSky } from './sky.js';
 const PI = Math.PI;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export const M = c => new THREE.MeshLambertMaterial({ color: c });
 export const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
 export const addM = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }, o || {}));
-const shM = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false });
+const shM = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.65, depthWrite: false });
 const shG = new THREE.CircleGeometry(1, 20);
 export function shadow(r) { const m = new THREE.Mesh(shG, shM); m.rotation.x = -PI / 2; m.position.y = 0.03; m.scale.setScalar(r); return m; }
 
@@ -25,12 +26,29 @@ export function createScene(stage, fxCfg, ARENA) {
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
   scene.add(new THREE.HemisphereLight(0x9a88e0, 0x2a1a20, 0.95 * PI));
   const moonL = new THREE.DirectionalLight(0xffe2c8, 0.75 * PI); moonL.position.set(-20, 30, 10); scene.add(moonL);
-  buildShrine(scene, ARENA);
+  const foreground = buildShrine(scene, ARENA);
+  const sight = new THREE.Line3(), closest = new THREE.Vector3();
+  function hideObstructions(player) {
+    sight.start.copy(cam.position);
+    sight.end.set(player.x, 1, player.z);
+    // 低い視点で外周の桜・灯籠・鳥居が主人公にかぶる時だけ退避する。
+    for (const { group, center, radius } of foreground) {
+      sight.closestPointToPoint(center, true, closest);
+      group.visible = closest.distanceToSquared(center) > radius * radius;
+    }
+  }
   const petals = createPetals(scene, fxCfg.petals);
-  return { renderer, scene, cam, petals };
+  const sky = makeSky(scene);
+  return { renderer, scene, cam, petals, sky, hideObstructions };
 }
 
 function buildShrine(scene, ARENA) {
+  const foreground = [];
+  function track(group, height, radius) {
+    const center = group.position.clone();
+    center.y = height;
+    foreground.push({ group, center, radius });
+  }
   const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
   const g1 = new THREE.Mesh(new THREE.CircleGeometry(90, 48), M(0x1f2a1c)); g1.rotation.x = -PI / 2; scene.add(g1);
   const g2 = new THREE.Mesh(new THREE.CircleGeometry(ARENA + 1, 64), M(0x4d4842)); g2.rotation.x = -PI / 2; g2.position.y = 0.01; scene.add(g2);
@@ -43,7 +61,7 @@ function buildShrine(scene, ARENA) {
     const n = box(4.1, 0.26, 0.26, red); n.position.y = 3.35; g.add(n);
     const s2 = box(4.6, 0.22, 0.34, red); s2.position.y = 4.05; g.add(s2);
     const k = box(5.1, 0.3, 0.44, 0x1b1414); k.position.y = 4.32; g.add(k);
-    g.position.set(0, 0, z); g.scale.setScalar(s); scene.add(g);
+    g.position.set(0, 0, z); g.scale.setScalar(s); scene.add(g); track(g, 2.6 * s, 2.7 * s);
   };
   torii(-ARENA - 1, 1.35); torii(-ARENA - 8, 1.1);
   const sh = new THREE.Group();
@@ -60,7 +78,7 @@ function buildShrine(scene, ARENA) {
     const b = box(0.8, 0.12, 0.8, st); b.position.y = 1.31; g.add(b);
     const l = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.52), glow); l.position.y = 1.6; g.add(l);
     const r = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.48, 4), M(st)); r.position.y = 2.07; r.rotation.y = PI / 4; g.add(r);
-    g.position.set(x, 0, z); scene.add(g);
+    g.position.set(x, 0, z); scene.add(g); track(g, 1.4, 1.15);
   };
   for (let i = 0; i < 12; i++) { const a = i * PI / 6 + PI / 12; lantern(Math.cos(a) * (ARENA + 1.4), Math.sin(a) * (ARENA + 1.4)); }
   for (const x of [-3.4, 3.4]) { lantern(x, -ARENA - 4); const pl = new THREE.PointLight(0xffa040, 1.3 * PI, 18, 0); pl.position.set(x, 2, -ARENA - 3); scene.add(pl); }
@@ -70,11 +88,11 @@ function buildShrine(scene, ARENA) {
     const g = new THREE.Group();
     const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.42, 3.2, 7), M(0x3b2620)); t.position.y = 1.6; g.add(t);
     for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(1.3, 2), 0), M(pinks[i % 3])); c.position.set(rnd(-1.5, 1.5), rnd(3.3, 4.7), rnd(-1.5, 1.5)); g.add(c); }
-    g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = rnd(0, 6); scene.add(g);
+    g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = rnd(0, 6); scene.add(g); track(g, 3.8 * s, 3.3 * s);
   };
   let n = 0;
   while (n < 26) { const a = rnd(0, PI * 2), r = rnd(ARENA + 4, ARENA + 16), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 6 && z < 0) continue; sakura(x, z, rnd(0.9, 1.4)); n++; }
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff0d6, fog: false })); moon.position.set(-38, 40, -95); scene.add(moon);
+  return foreground;
 }
 
 function createPetals(scene, PN) {
