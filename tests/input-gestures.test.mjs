@@ -25,7 +25,7 @@ const factory = new Function('document', 'addEventListener', source.replace('exp
   }
   assert(!send(elements.start,'touchend').defaultPrevented,'title click precursor preserved');
   elements.title.hidden=true;
-  for (const id of ['keepPortrait', 'cameraMode']) {
+  for (const id of ['keepPortrait', 'cameraMode', 'heroMode']) {
     const button = Object.assign(target(id, doc), { id });
     assert(!send(button, 'touchend').defaultPrevented, id + ' tap works in combat');
   }
