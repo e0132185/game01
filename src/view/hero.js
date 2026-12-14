@@ -51,7 +51,7 @@ export function makeHero() {
 
   // 後ろ髪：4 節の鎖。根元から先へ細くなり、走ると後ろへ流れる
   const hairSegs = []; let parent = head, len = [0.34, 0.32, 0.3, 0.26];
-  const root = new THREE.Group(); root.position.set(0, 0.12, -0.13); head.add(root); parent = root;
+  const root = new THREE.Group(); root.position.set(0, 0.12, -0.17); head.add(root); parent = root;
   len.forEach((L, i) => {
     const seg = new THREE.Group(); if (i) seg.position.y = -len[i - 1];
     const w = 0.2 - i * 0.03; seg.add(mesh(new THREE.BoxGeometry(w, L, 0.06), hair, 0, -L / 2, 0));
@@ -93,12 +93,12 @@ export function makeHero() {
     const breathe = Math.sin(t * 2.2) * 0.03;
     hairSegs.forEach((h, i) => {
       const flow = Math.min(1.3, Math.max(0, fwd) * 0.14 + dash * 0.6 + swing * 0.25);
-      h.seg.rotation.x = h.x.step(-(0.08 + flow * (0.5 + i * 0.15)) + breathe * (i + 1), dt);
+      h.seg.rotation.x = h.x.step((i ? 0.06 : 0.28) + flow * (0.45 + i * 0.12) + breathe * (i + 1), dt); // 正で背中側へ流れる
       h.seg.rotation.z = h.y.step(Math.max(-0.9, Math.min(0.9, -yawRate * 0.06 - side * 0.05)) * (0.4 + i * 0.25) + Math.sin(t * 1.7 + i) * 0.03, dt);
     });
-    tails.forEach(tl => { tl.p.rotation.x = tl.x.step(-(0.1 + Math.max(0, fwd) * 0.12 + dash * 0.5) + Math.sin(t * 3 + tl.s) * 0.06, dt); });
+    tails.forEach(tl => { tl.p.rotation.x = tl.x.step(0.15 + Math.max(0, fwd) * 0.12 + dash * 0.5 + Math.sin(t * 3 + tl.s) * 0.06, dt); });
     sleeves.forEach(sl => {
-      sl.p.rotation.x = sl.x.step(-(Math.max(0, fwd) * 0.09 + dash * 0.5) + Math.sin(t * 2.6 + sl.s) * 0.04, dt);
+      sl.p.rotation.x = sl.x.step(Math.max(0, fwd) * 0.09 + dash * 0.5 + Math.sin(t * 2.6 + sl.s) * 0.04, dt);
       sl.p.rotation.z = sl.z.step(sl.s * (0.2 + swing * 0.6 + Math.min(0.8, Math.abs(yawRate) * 0.05)), dt);
     });
   }
