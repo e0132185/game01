@@ -180,7 +180,7 @@ export function updateProjectiles(w, dt) {
         if (d <= D.reflectDist) reflect(w, p); else gone = true;
         P.sp = Math.min(100, P.sp + D.spGain);
         if (gone) emit(w, 'projCut', { id: p.id, x: p.x, z: p.z });
-      } else if (d < s.projHitRadius && !P.dead && P.dash <= 0 && P.inv <= 0) {
+      } else if (!gone && d < s.projHitRadius && !P.dead && P.dash <= 0 && P.inv <= 0) {
         hurtPlayer(w, p.dmg); gone = true;
         emit(w, 'projHit', { id: p.id, x: p.x, z: p.z });
       }
@@ -195,8 +195,8 @@ function canCut(w, P, dx, dz, d) {
   if (P.dead || P.swing <= 0) return false;
   const k = clamp(1 - P.swing / P.swingDur, 0, 1);
   if (k < D.cutFrom || k > D.cutTo || d > D.range) return false;
-  const arc = P.combo === 2 ? w.cfg.attack.finisherArc : D.arc;
-  return Math.abs(angDiff(Math.atan2(dx, dz), P.face)) <= arc;
+  if (P.combo === 2) return true; // 三段目は全方位（角度の境界誤差を避けるため判定しない）
+  return Math.abs(angDiff(Math.atan2(dx, dz), P.face)) <= D.arc;
 }
 
 // 引きつけて斬った弾は、撃った人魂（いなければ一番近い敵）へ飛んでいく
