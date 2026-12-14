@@ -36,13 +36,14 @@ export function createDirections(vector) {
       }
     }
     const r = Math.min(innerWidth, innerHeight) * radius;
+    const ry = Math.max(r, innerHeight * 0.19);
     for (const { el, enemy, angle } of slots) {
       el.hidden = !enemy;
       if (!enemy) continue;
       const wisp = enemy.kind === 'wisp';
       el.style.color = wisp ? '#75edff' : '#ff9885';
       el.style.transform = 'translate(' + (innerWidth / 2 + r * Math.cos(angle)) + 'px,' +
-        (innerHeight / 2 + r * Math.sin(angle)) + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
+        (innerHeight / 2 + ry * Math.sin(angle)) + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
       el.style.borderLeft = wisp ? '3px solid white' : '';
     }
   };
