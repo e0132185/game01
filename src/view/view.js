@@ -5,6 +5,7 @@ import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './model
 import { createFx } from './fx.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
+import { makeProjectile, syncProjectile } from './projectile.js';
 import './dev-hud.js';
 import * as THREE from 'three';
 const PI = Math.PI;
@@ -43,8 +44,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
 
   const D = fxCfg.deflect;
   function removeProjectile(m) {
-    scene.remove(m);
-    m.traverse(part => { part.geometry.dispose(); part.material.dispose(); });
+    scene.remove(m.root);
+    m.root.traverse(part => { if (part.isMesh) { part.geometry.dispose(); part.material.dispose(); } });
   }
 
   function reset(w) {
@@ -107,8 +108,10 @@ export function createView(stage, fxCfg, combatCfg, content) {
           break;
         }
         case 'wispFire': {
-          const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), addM(0x9ff0ff, { opacity: 0.95 }));
-          m.position.set(ev.x, D.height, ev.z); scene.add(m); projs.set(ev.id, m); sfx(820, 0.15, 'sine', 0.03, 0.5);
+          const m = makeProjectile(D);
+          scene.add(m.root);
+          projs.set(ev.id, m);
+          sfx(820, 0.15, 'sine', 0.03, 0.5);
           break;
         }
         case 'projCut':
@@ -116,15 +119,6 @@ export function createView(stage, fxCfg, combatCfg, content) {
           sfx(...D.cutSound);
           break;
         case 'projReflect': {
-          const m = projs.get(ev.id);
-          if (m) {
-            m.material.color.set(D.gold);
-            // ローカル +Z を進行方向に向け、先端が後ろへ細くなる残光を付ける。
-            const geo = new THREE.ConeGeometry(D.trailWidth, D.trailLength, 8);
-            geo.rotateX(-PI / 2);
-            geo.translate(0, 0, -D.trailLength / 2);
-            m.add(new THREE.Mesh(geo, addM(D.gold, { opacity: D.trailOpacity })));
-          }
           fx.ring(ev.x, ev.z, 0.2, D.flashRadius, D.gold, D.duration, D.height);
           sfx(...D.reflectSound);
           break;
@@ -165,7 +159,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
         const open = m.ring.visible;
         if (open) m.ring.scale.setScalar(opening.radius + opening.pulse * Math.sin(e.bob * opening.frequency));
         m.inner.position.y = 1.5 + Math.sin(e.bob) * 0.25 - (open ? opening.drop : 0);
-        m.halo.material.color.set(open ? opening.color : 0x3fc8ff);
+        m.halo.material.color.set(e.cool < combatCfg.enemies.wisp.aimHold ? D.danger : open ? opening.color : 0x3fc8ff);
         m.tail.material.color.set(open ? opening.color : 0x3fa8ff);
         m.tail.scale.y = open ? opening.tailScale : 1;
         m.inner.scale.setScalar(e.cool < 0.5 ? 1 + (0.5 - Math.max(0, e.cool)) * 1.1 : e.flash > 0 ? 1.35 : 1);
@@ -184,7 +178,15 @@ export function createView(stage, fxCfg, combatCfg, content) {
         m.bar.f.scale.x = Math.max(0.001, e.hp / e.maxHp); m.bar.g.visible = e.hp < e.maxHp;
       }
     }
-    for (const p of world.proj) { const m = projs.get(p.id); if (m) { m.position.set(p.x, D.height, p.z); if (p.owner === 'player') m.rotation.y = Math.atan2(p.vx, p.vz); m.scale.setScalar(1 + Math.sin(T * 30) * 0.15); } }
+    let signal = false;
+    for (const p of world.proj) {
+      const m = projs.get(p.id);
+      if (!m) continue;
+      const ready = p.owner === 'enemy' && p.reflectable && world.phase === 'play' && !world.player.dead;
+      syncProjectile(m, p, D, T, ready);
+      if (ready && world.player.dash <= 0 && world.player.swing <= 0) signal = true;
+    }
+    document.getElementById('bA').classList.toggle('reflect-now', signal);
   }
 
   function updateCamera(dt) {
