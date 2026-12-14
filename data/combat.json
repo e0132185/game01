@@ -6,7 +6,7 @@
   "maxFrame": 0.05,
   "hitStop": { "hit": 0.06, "special": 0.08, "timeScale": 0.15 },
   "player": {
-    "hp": 100, "atk": 18, "speed": 6.4, "radius": 0.45, "start": [0, 8],
+    "hp": 100, "atk": 18, "speed": 6.4, "radius": 0.45, "start": [0, 15],
     "turnRate": 14, "deathDelay": 1.4, "hurtInv": 0.7,
     "xpFirst": 70, "xpGrowth": 1.3, "xpAdd": 20,
     "levelHp": 15, "levelAtk": 4, "levelHeal": 0.3
@@ -35,7 +35,7 @@
   },
   "oni": {
     "windup": 0.5, "windupClubTo": -1.4, "strikeHitAt": 0.1, "strikeDur": 0.5,
-    "reachBonus": 0.6, "frontDot": 0.2, "approach": 0.85, "turnRate": 8, "windupTurnRate": 3,
+    "reachBonus": 0.6, "frontDot": 0.2, "behindDot": -0.2, "behindWindup": 1.8, "approach": 0.85, "turnRate": 8, "windupTurnRate": 3,
     "cool": [0.8, 1.6], "spawnCool": [0.6, 1.6]
   },
   "enemies": {
