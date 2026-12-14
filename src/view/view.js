@@ -21,8 +21,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
   const hud = createHud(content, fxCfg.warning);
-  // 主人公：段階 5 の A（手続き生成 3D、hero.js）。?hero=v0 で v0 のモデルと見比べられる
-  const heroV0 = new URLSearchParams(location.search).get('hero') === 'v0';
+  // 主人公：段階 5 の A（手続き生成 3D、hero.js）。?hero=v0 または #hero-v0 で v0 のモデルと見比べられる
+  const heroV0 = new URLSearchParams(location.search).get('hero') === 'v0' || location.hash === '#hero-v0';
   const player = heroV0 ? makePlayer() : makeHero(); scene.add(player.g);
   const meshes = new Map(); // 敵 id → 見た目
   const projs = new Map();  // 弾 id → mesh
