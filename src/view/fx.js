@@ -22,6 +22,24 @@ export function createFx(scene) {
     m.rotation.x = -PI / 2; m.position.set(x, y || 0.12, z);
     add(m, life, (f, k) => { const s = r0 + (r1 - r0) * (1 - (1 - k) ** 2); m.scale.set(s, s, s); m.material.opacity = 0.9 * (1 - k); });
   }
+  function shatter(x, z, cfg, color = cfg.cut) {
+    const burst = new THREE.Group();
+    burst.position.set(x, cfg.height, z);
+    for (let i = 0; i < cfg.shards; i++) {
+      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(1), addM(color));
+      shard.rotation.y = i * 2 * PI / cfg.shards;
+      burst.add(shard);
+    }
+    add(burst, cfg.duration, (_, k) => {
+      const r = cfg.spread * k * (2 - k);
+      for (const shard of burst.children) {
+        const a = shard.rotation.y;
+        shard.position.set(r * Math.sin(a), Math.sin(k * PI) * Math.cos(3 * a), r * Math.cos(a));
+        shard.scale.set(0.09, 0.12, 0.48 * (1 - k));
+        shard.material.opacity = 1 - k * k;
+      }
+    });
+  }
   function puff(x, z, r, col) {
     ring(x, z, 0.3, r, col, 0.55);
     const c = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 3, 16, 1, true), addM(col, { opacity: 0.5 }));
@@ -48,5 +66,5 @@ export function createFx(scene) {
     }
   }
   function clear() { for (const f of list) scene.remove(f.obj); list.length = 0; }
-  return { add, update, ring, puff, slash, pillar, talismans, clear };
+  return { add, update, shatter, ring, puff, slash, pillar, talismans, clear };
 }
