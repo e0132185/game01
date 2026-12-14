@@ -38,3 +38,18 @@ test('画面上の左右の向き（カメラ正面付近は前の向きを保�
   assert.equal(facingLeft(0, 0, false), false);
   assert.equal(facingLeft(0, Math.PI / 2), true);   // カメラが回ると基準も回る
 });
+
+import { checkSheet } from '../src/view/sprite-frames.js';
+test('正式な絵の sprites.json の検証（不正なら仮の絵のまま）', () => {
+  const anims = {};
+  Object.keys(DEFAULT_ANIMS).forEach((n, row) => { anims[n] = { row, frames: DEFAULT_ANIMS[n].frames, contact: DEFAULT_ANIMS[n].contact }; });
+  const ok = { frameW: 256, frameH: 256, anims };
+  assert.equal(checkSheet(ok, 2048, 1792), null);
+  assert.match(checkSheet(ok, 2047, 1792), /割り切れ/);
+  assert.match(checkSheet({ ...ok, frameW: 300 }, 2048, 1792), /割り切れ/);
+  const { run, ...noRun } = anims;
+  assert.match(checkSheet({ ...ok, anims: noRun }, 2048, 1792), /run/);
+  assert.match(checkSheet({ ...ok, anims: { ...anims, idle: { row: 7, frames: 4 } } }, 2048, 1792), /row/);
+  assert.match(checkSheet({ ...ok, anims: { ...anims, slash1: { row: 2, frames: 6, contact: 6 } } }, 2048, 1792), /contact/);
+  assert.match(checkSheet({ ...ok, anims: { ...anims, run: { row: 1, frames: 9 } } }, 2048, 1792), /frames/);
+});

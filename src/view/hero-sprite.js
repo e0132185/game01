@@ -9,7 +9,7 @@
 //     "slash3": { "row": 4, "frames": 8, "contact": 3 }, "dodge": { "row": 5, "frames": 3 }, "down": { "row": 6, "frames": 1 } } }
 // foot：コマの上端から足元までの割合。height：コマの高さを世界の何 m で表示するか。
 import { shadow } from './scene.js';
-import { DEFAULT_ANIMS, pickFrame, facingLeft } from './sprite-frames.js';
+import { DEFAULT_ANIMS, pickFrame, facingLeft, checkSheet } from './sprite-frames.js';
 import * as THREE from 'three';
 
 const D2R = Math.PI / 180;
@@ -109,9 +109,12 @@ async function loadSheet(base) {
   const r = await fetch(base + 'sprites.json'); if (!r.ok) throw new Error('no sprites');
   const j = await r.json();
   const tex = await new THREE.TextureLoader().loadAsync(base + j.image);
-  const img = tex.image, anims = {};
-  for (const [n, a] of Object.entries(j.anims)) anims[n] = { ...DEFAULT_ANIMS[n], ...a };
-  return { tex, frameW: j.frameW, frameH: j.frameH, cols: Math.round(img.width / j.frameW), rows: Math.round(img.height / j.frameH),
+  const img = tex.image;
+  const err = checkSheet(j, img.width, img.height);
+  if (err) { console.warn('assets/hero/sprites.json を使わず仮の絵を表示します：' + err); throw new Error(err); }
+  const anims = {};
+  for (const n of Object.keys(DEFAULT_ANIMS)) anims[n] = { ...DEFAULT_ANIMS[n], ...j.anims[n] };
+  return { tex, frameW: j.frameW, frameH: j.frameH, cols: img.width / j.frameW, rows: img.height / j.frameH,
     foot: j.foot ?? 0.94, height: j.height ?? 2.6, anims };
 }
 
