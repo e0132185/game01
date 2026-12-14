@@ -7,7 +7,7 @@ test('画面外の敵・画面内の後方予兆・接近弾を優先順で表�
   const elements = [];
   const hud = { style: {}, appendChild: el => elements.push(el) };
   globalThis.document = {
-    createElement: () => ({ style: {}, setAttribute() {} }),
+    createElement: () => ({ style: { setProperty() {} }, setAttribute() {} }),
     getElementById: () => hud,
   };
   globalThis.innerWidth = 390;
@@ -15,17 +15,17 @@ test('画面外の敵・画面内の後方予兆・接近弾を優先順で表�
   try {
     const draw = createDirections({ set(x, y, z) {
       return { project: () => ({ x, y: z, z: 0 }) };
-    } }, { color: '#ff3147', lead: 0.85 });
+    } }, { color: '#ff3147', lead: 0.85, sound: { interval: 0.28 } });
     const enemies = [
       { kind: 'red', x: 0, z: 0 },
       { kind: 'red', x: 3, z: 0 },
       { kind: 'wisp', x: 5, z: 0 },
       { kind: 'red', x: 0, z: -3 },
     ];
-    const w = { cfg: { enemies: { wisp: { aimHold: .5, projHitRadius: .7 } } }, proj: [], phase: 'play', player: { x: 0, z: 0 }, enemies };
+    const w = { time: 0, cfg: { enemies: { wisp: { aimHold: .5, projHitRadius: .7 } } }, proj: [], phase: 'play', player: { x: 0, z: 0 }, enemies };
     const visible = () => {
       draw(w, { matrixWorld: { elements: [1,0,0,0,0,0,-1] } }, 0.26);
-      return elements.filter(el => !el.hidden);
+      return elements.filter(el => !el.hidden && el.className.startsWith('bearing'));
     };
     assert.equal(visible().length, 2);
     assert.equal(visible().filter(el => el.style.borderLeft).length, 1);
@@ -44,13 +44,16 @@ test('画面外の敵・画面内の後方予兆・接近弾を優先順で表�
     enemies[0].state = 'wind';
     visible();
     assert.match(hud.style.backgroundImage, /50% 100%/);
+    assert.match(elements[0].textContent, /後方から攻撃/);
     enemies[0].dead = true;
     w.proj.push({ owner: 'enemy', x: 0, z: 5, vx: 0, vz: -9, life: 2 });
     visible();
     assert.match(hud.style.backgroundImage, /50% 100%/);
+    assert.match(elements[0].textContent, /後方から弾/);
     w.proj[0].owner = 'player';
     visible();
     assert.equal(hud.style.backgroundImage, '');
+    assert.ok(elements[0].hidden);
     w.phase = 'over';
     assert.equal(visible().length, 0);
   } finally {
@@ -70,4 +73,29 @@ test('打撃前だけ予告し、離れる弾・横を通る弾・手前で消�
   for (const changes of [{ vz: 9 }, { x: 1 }, { life: 0.2 }, { z: 12 }, { owner: 'player' }]) {
     assert.equal(check(changes), false);
   }
+});
+
+test('左右の警告は一動作一回、同時攻撃は近い順、再戦で解除', async () => {
+  const { createAlertSound } = await import('../src/view/audio.js');
+  const heard = [];
+  const warn = createAlertSound({ interval: 0.28 }, (_, pan) => heard.push(pan));
+  const left = { state: 'wind' }, right = { state: 'wind' };
+  const w = { phase: 'play', player: {}, enemies: [left, right], time: 0 };
+  const slots = [{ enemy: right, pan: 1, distance: 10, priority: 2 },
+    { enemy: left, pan: -1, distance: 3, priority: 2 }];
+  warn(w, slots);
+  w.time = .1;
+  warn(w, slots);
+  assert.deepEqual(heard, [-1]);
+  w.time = .3;
+  warn(w, slots);
+  w.time = .7;
+  warn(w, slots);
+  assert.deepEqual(heard, [-1, 1]);
+  left.state = 'chase';
+  warn(w, []);
+  left.state = 'wind';
+  warn(w, slots);
+  warn({ ...w, time: 0 }, slots);
+  assert.deepEqual(heard, [-1, 1, -1, -1]);
 });

@@ -8,7 +8,9 @@
     "radius": 0.93, "pulse": 0.08, "frequency": 3, "innerRadiusRatio": 0.83,
     "groundY": 0.055, "opacity": 0.94
   },
-  "warning": { "color": "#ff3147", "lead": 0.85, "fill": 0.32, "rim": 0.055, "height": 0.045 },
+  "warning": {
+    "sound": { "notes": [880, 1320], "spacing": 0.095, "duration": 0.16, "volume": 0.105, "interval": 0.28, "pan": 0.9 },
+    "color": "#ff3147", "lead": 0.85, "fill": 0.32, "rim": 0.055, "height": 0.045 },
   "camera": {
     "fogNear": 34, "fogFar": 78, "indicatorRadius": 0.26,
     "mode": "A", "turnRate": 2.4, "steerLimit": 1.1,
