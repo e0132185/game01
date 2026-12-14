@@ -6,7 +6,7 @@ import { createFx } from './fx.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import './dev-hud.js';
-const THREE = window.THREE;
+import * as THREE from 'three';
 const PI = Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);

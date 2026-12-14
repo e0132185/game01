@@ -1,4 +1,4 @@
 ---
 layout: null
 ---
-{"version":"v0","commit":{{ site.github.build_revision | jsonify }}}
+{"version":"v1","commit":{{ site.github.build_revision | jsonify }}}

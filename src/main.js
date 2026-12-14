@@ -8,7 +8,6 @@ const $ = id => document.getElementById(id);
 const loadJson = p => fetch(p).then(r => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
 
 async function boot() {
-  if (typeof window.THREE === 'undefined') { $('start').textContent = '読み込めませんでした'; return; }
   const [combat, fxCfg, content] = await Promise.all([loadJson('data/combat.json'), loadJson('data/fx.json'), loadJson('data/content.json')]);
   const view = createView($('stage'), fxCfg, combat, content);
   let world = null;

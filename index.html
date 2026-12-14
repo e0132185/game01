@@ -113,7 +113,15 @@ h1,h2,.min{font-family:"Shippori Mincho B1",serif}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script type="module" src="src/main.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+<script type="module">
+  import('./src/main.js').catch(err => {
+    console.error('Game module load failed', err);
+    document.getElementById('start').textContent = '3Dの読み込みに失敗しました';
+  });
+</script>
+<script nomodule>document.getElementById('start').textContent = '対応するSafariで開いてください';</script>
 </body>
 </html>

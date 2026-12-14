@@ -1,6 +1,6 @@
 // キャラクターと敵の見た目（v0 の手続き生成モデル）。
 import { M, box, addM, shadow } from './scene.js';
-const THREE = window.THREE;
+import * as THREE from 'three';
 const PI = Math.PI;
 
 export function makePlayer() {
