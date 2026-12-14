@@ -131,7 +131,8 @@ function updateOni(w, e, dt, dx, dz, d, face) {
     }
     if (d < e.range && e.cool <= 0 && !P.dead) {
       // 主人公の背中側からの攻撃は振りかぶりを長くし、警告に気づいて避ける時間を作る
-      const behind = (Math.sin(P.face) * -dx + Math.cos(P.face) * -dz) / d < O.behindDot;
+      // 固定視点 A の画面手前側（+Z、画面外になりやすい）にいる敵も同じ扱いにする（spec §2 基準 1、#28）
+      const behind = (Math.sin(P.face) * -dx + Math.cos(P.face) * -dz) / d < O.behindDot || -dz > O.cameraSideZ;
       e.state = 'wind'; e.t = 0; e.windMul = behind ? O.behindWindup : 1;
     }
   } else if (e.state === 'wind') {

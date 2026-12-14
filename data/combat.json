@@ -35,7 +35,7 @@
   },
   "oni": {
     "windup": 0.5, "windupClubTo": -1.4, "strikeHitAt": 0.1, "strikeDur": 0.5,
-    "reachBonus": 0.6, "frontDot": 0.2, "behindDot": -0.2, "behindWindup": 1.8, "approach": 0.85, "turnRate": 8, "windupTurnRate": 3,
+    "reachBonus": 0.6, "frontDot": 0.2, "behindDot": -0.2, "behindWindup": 1.8, "cameraSideZ": 0.5, "approach": 0.85, "turnRate": 8, "windupTurnRate": 3,
     "cool": [0.8, 1.6], "spawnCool": [0.6, 1.6]
   },
   "enemies": {
