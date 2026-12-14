@@ -37,6 +37,7 @@ export function hurtEnemy(w, e, d, dirx, dirz, pow, crit) {
   if (e.dead) return;
   const s = w.cfg.enemies[e.kind];
   e.hp -= d; e.flash = 0.12;
+  if (s.hurtStun) e.stun = s.hurtStun;
   emit(w, 'hit', { id: e.id, dmg: d, crit: !!crit, x: e.x, z: e.z, h: e.h });
   e.kbx += dirx * pow * s.knockbackTaken; e.kbz += dirz * pow * s.knockbackTaken;
   if (e.kind === 'boss') {
@@ -88,11 +89,20 @@ export function updateEnemies(w, dt) {
 function updateWisp(w, e, dt, dx, dz, d) {
   const s = w.cfg.enemies.wisp, P = w.player, rng = w.rng;
   e.bob += dt * 3;
-  let vx = 0, vz = 0;
-  if (d > s.far) { vx = dx / d; vz = dz / d; } else if (d < s.near) { vx = -dx / d; vz = -dz / d; }
-  const side = Math.sin(e.bob * 0.3) > 0 ? 1 : -1;
-  vx += dz / d * s.strafe * side; vz += -dx / d * s.strafe * side;
-  moveE(w, e, vx * e.spd * dt, vz * e.spd * dt);
+  e.stun = Math.max(0, (e.stun || 0) - dt);
+  e.tired = Math.max(0, (e.tired || 0) - dt);
+  // 斬られた直後・撃つ直前（予兆中）・逃げ疲れた間は動かない。追い詰めれば斬れる隙を作る
+  const hold = e.stun > 0 || e.tired > 0 || (!P.dead && e.cool < s.aimHold);
+  let vx = 0, vz = 0, flee = false;
+  if (!hold) {
+    if (d > s.far) { vx = dx / d; vz = dz / d; }
+    else if (d < s.near) { vx = -dx / d * s.fleeMult; vz = -dz / d * s.fleeMult; flee = true; }
+    const side = Math.sin(e.bob * 0.3) > 0 ? 1 : -1;
+    vx += dz / d * s.strafe * side; vz += -dx / d * s.strafe * side;
+    moveE(w, e, vx * e.spd * dt, vz * e.spd * dt);
+  }
+  e.fleeT = flee ? (e.fleeT || 0) + dt : 0;
+  if (e.fleeT >= s.fleeMax) { e.fleeT = 0; e.tired = s.tiredTime; emit(w, 'wispTired', { id: e.id }); }
   if (!P.dead) e.cool -= dt;
   if (e.cool <= 0) {
     e.cool = rng.range(s.fireCool[0], s.fireCool[1]);

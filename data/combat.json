@@ -1,6 +1,6 @@
 {
   "_owner": "claude",
-  "_note": "戦闘の手触りとバランスの数値。sim だけが読む。v0（鬼祓い）の値をそのまま移したもの。",
+  "_note": "戦闘の手触りとバランスの数値。sim だけが読む。v0（鬼祓い）の値を移したもの。人魂の逃げ方は Issue #9 で調整。",
   "arena": 28,
   "fixedStep": 0.016666667,
   "maxFrame": 0.05,
@@ -40,7 +40,8 @@
     "red":  { "hp": 60,  "spd": 3.2, "dmg": 10, "range": 1.8, "xp": 20, "r": 0.7, "h": 2.9, "knockbackTaken": 1 },
     "blue": { "hp": 130, "spd": 2.7, "dmg": 16, "range": 2.0, "xp": 40, "r": 0.8, "h": 3.3, "knockbackTaken": 0.6 },
     "wisp": { "hp": 40,  "spd": 3.6, "dmg": 9,  "range": 0,   "xp": 25, "r": 0.5, "h": 2.6, "knockbackTaken": 1,
-              "fireCool": [2.2, 3.4], "projSpeed": 9, "projLife": 4, "projHitRadius": 0.7, "near": 5, "far": 9, "strafe": 0.6 },
+              "fireCool": [2.2, 3.4], "projSpeed": 9, "projLife": 4, "projHitRadius": 0.7, "near": 5, "far": 9, "strafe": 0.6,
+              "fleeMult": 0.6, "fleeMax": 1.6, "tiredTime": 1.2, "hurtStun": 0.6, "aimHold": 0.5 },
     "boss": { "hp": 1100, "spd": 2.3, "dmg": 24, "range": 3.9, "xp": 0, "r": 1.6, "h": 6.6, "knockbackTaken": 0.12,
               "windup": 0.75, "rageWindup": 0.55, "rageAt": 0.5, "rageSpeed": 1.35, "rageCool": 0.6,
               "slamFirst": 5, "slamCd": 6.5, "rageSlamCd": 4.2, "slamRange": 15,
