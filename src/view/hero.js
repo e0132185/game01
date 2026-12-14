@@ -7,7 +7,7 @@ const PI = Math.PI;
 
 const C = { white: 0xf3efe6, red: 0xb3202c, hair: 0x15101a, skin: 0xf1d2b6, gold: 0xc9a040, wrap: 0x2a1410 };
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-const veil = () => new THREE.MeshLambertMaterial({ color: C.white, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
+const veil = (o = 0.62) => new THREE.MeshLambertMaterial({ color: C.white, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false });
 
 // 1 自由度のばね（角度）。目標へ引き戻され、速度で遅れて揺れる
 function spring(k = 60, d = 9) {
@@ -19,7 +19,7 @@ export function makeHero() {
   const red = M(C.red), white = M(C.white), hair = M(C.hair), skin = M(C.skin), gold = M(C.gold);
 
   // 袴：裾に向かって大きく広がる。前の中心に襞の影
-  const hakama = mesh(new THREE.CylinderGeometry(0.22, 0.52, 1.0, 18, 1, true), red, 0, 0.52, 0);
+  const hakama = mesh(new THREE.CylinderGeometry(0.22, 0.44, 0.98, 18, 1, true), red, 0, 0.51, 0);
   hakama.material = red.clone(); hakama.material.side = THREE.DoubleSide; body.add(hakama);
   body.add(mesh(new THREE.BoxGeometry(0.03, 0.9, 0.02), M(0x7d1520), 0, 0.5, 0.36));
   body.add(mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.1, 18), red, 0, 1.02, 0)); // 腰板
@@ -35,8 +35,8 @@ export function makeHero() {
   // 袖：肩から下がる大きな薄衣。ばねで翻る
   const sleeves = [-1, 1].map(s => {
     const p = new THREE.Group(); p.position.set(s * 0.25, 1.5, 0);
-    const sl = mesh(new THREE.BoxGeometry(0.04, 0.6, 0.46), veil(), s * 0.05, -0.3, -0.02); p.add(sl);
-    const edge = mesh(new THREE.BoxGeometry(0.045, 0.03, 0.46), red, s * 0.05, -0.6, -0.02); p.add(edge); // 袖口の朱
+    const sl = mesh(new THREE.BoxGeometry(0.04, 0.72, 0.56), veil(0.82), s * 0.06, -0.36, -0.03); p.add(sl);
+    const edge = mesh(new THREE.BoxGeometry(0.05, 0.05, 0.56), red, s * 0.06, -0.72, -0.03); p.add(edge); // 袖口の朱
     body.add(p); return { p, s, x: spring(40, 6), z: spring(40, 6) };
   });
 
@@ -51,20 +51,20 @@ export function makeHero() {
 
   // 後ろ髪：4 節の鎖。根元から先へ細くなり、走ると後ろへ流れる
   const hairSegs = []; let parent = head, len = [0.34, 0.32, 0.3, 0.26];
-  const root = new THREE.Group(); root.position.set(0, 0.26, -0.15); head.add(root); parent = root;
+  const root = new THREE.Group(); root.position.set(0, 0.12, -0.13); head.add(root); parent = root;
   len.forEach((L, i) => {
     const seg = new THREE.Group(); if (i) seg.position.y = -len[i - 1];
-    const w = 0.24 - i * 0.04; seg.add(mesh(new THREE.BoxGeometry(w, L, 0.06), hair, 0, -L / 2, 0));
+    const w = 0.2 - i * 0.03; seg.add(mesh(new THREE.BoxGeometry(w, L, 0.06), hair, 0, -L / 2, 0));
     parent.add(seg); hairSegs.push({ seg, x: spring(55, 7), y: spring(55, 7) }); parent = seg;
   });
 
   // 大きな朱の髪紐：輪 2 つと、垂れる 2 本
-  const bow = new THREE.Group(); bow.position.set(0, 0.24, -0.17); head.add(bow);
-  for (const s of [-1, 1]) { const loop = mesh(new THREE.TorusGeometry(0.075, 0.025, 6, 12), red, s * 0.09, 0.01, 0); loop.scale.set(1.2, 0.8, 1); bow.add(loop); }
+  const bow = new THREE.Group(); bow.position.set(0, 0.1, -0.19); head.add(bow);
+  for (const s of [-1, 1]) { const loop = mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 12), red, s * 0.11, 0.03, 0); loop.scale.set(1.3, 0.7, 1); loop.rotation.z = s * 0.35; bow.add(loop); }
   bow.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), red));
   const tails = [-1, 1].map(s => {
     const p = new THREE.Group(); p.position.set(s * 0.04, 0, -0.01); bow.add(p);
-    const t = mesh(new THREE.BoxGeometry(0.06, 0.34, 0.015), red, 0, -0.17, 0); t.rotation.z = s * 0.12; p.add(t);
+    const t = mesh(new THREE.BoxGeometry(0.07, 0.42, 0.015), red, 0, -0.21, 0); t.rotation.z = s * 0.12; p.add(t);
     return { p, s, x: spring(50, 5) };
   });
 
@@ -73,9 +73,9 @@ export function makeHero() {
   arm.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), skin, 0, 0, 0)); // 手
   arm.add(mesh(new THREE.BoxGeometry(0.05, 0.05, 0.26), M(C.wrap), 0, 0, 0.02)); // 柄
   arm.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 12), gold, 0, 0, 0.16).rotateX(PI / 2)); // 鍔
-  const steel = new THREE.MeshLambertMaterial({ color: 0xeef2f8, emissive: 0x3a3424 });
-  const b1 = mesh(new THREE.BoxGeometry(0.03, 0.07, 0.7), steel, 0, 0.005, 0.52); arm.add(b1);
-  const b2 = mesh(new THREE.BoxGeometry(0.028, 0.06, 0.62), steel, 0, 0.035, 1.17); b2.rotation.x = -0.09; arm.add(b2); // 反り
+  const steel = new THREE.MeshLambertMaterial({ color: 0xf6f8fc, emissive: 0x6a6048 });
+  const b1 = mesh(new THREE.BoxGeometry(0.04, 0.09, 0.7), steel, 0, 0.005, 0.52); arm.add(b1);
+  const b2 = mesh(new THREE.BoxGeometry(0.036, 0.08, 0.62), steel, 0, 0.035, 1.17); b2.rotation.x = -0.09; arm.add(b2); // 反り
   g.add(arm);
   g.add(shadow(0.55));
 
@@ -99,7 +99,7 @@ export function makeHero() {
     tails.forEach(tl => { tl.p.rotation.x = tl.x.step(-(0.1 + Math.max(0, fwd) * 0.12 + dash * 0.5) + Math.sin(t * 3 + tl.s) * 0.06, dt); });
     sleeves.forEach(sl => {
       sl.p.rotation.x = sl.x.step(-(Math.max(0, fwd) * 0.09 + dash * 0.5) + Math.sin(t * 2.6 + sl.s) * 0.04, dt);
-      sl.p.rotation.z = sl.z.step(sl.s * (0.06 + swing * 0.6 + Math.min(0.8, Math.abs(yawRate) * 0.05)), dt);
+      sl.p.rotation.z = sl.z.step(sl.s * (0.2 + swing * 0.6 + Math.min(0.8, Math.abs(yawRate) * 0.05)), dt);
     });
   }
   return { g, arm, update };
