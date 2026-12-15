@@ -1,15 +1,15 @@
 {
   "colorSpace": "sRGB",
   "colors": {
-    "hair": "#F8725A",
-    "hairShadow": "#B43E37",
-    "eyes": "#B87524",
-    "skin": "#FDD0B0",
-    "ivory": "#F7EBDF",
-    "vermilion": "#CD3A34",
-    "vermilionShadow": "#802221",
-    "teal": "#3F6B72",
-    "ink": "#403748",
-    "gold": "#DAA251"
+    "hair": "#F5DEDD",
+    "hairShadow": "#BC9097",
+    "eyes": "#5979BB",
+    "skin": "#FFCEB9",
+    "indigo": "#573365",
+    "obi": "#B72C40",
+    "trim": "#E44442",
+    "guards": "#513643",
+    "stockings": "#885F60",
+    "gold": "#E9B565"
   }
 }
