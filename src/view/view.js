@@ -261,7 +261,6 @@ export function createView(stage, fxCfg, combatCfg, content) {
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);
     fx.update(dt * ts);
-    groundAlert(world, T);
     if (heroBtn) heroBtn.hidden = heroV0 || !world || world.phase !== 'play';
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
@@ -275,6 +274,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     shake = Math.max(0, shake - dt * C.shakeDecay);
     sky.position.copy(cam.position);
     cam.updateMatrixWorld();
+    groundAlert(world, T, cam); // カメラ確定後に、画面内の相手だけを足元の矢印で示す（#68）
     hud.update(dt, world, cam, C.indicatorRadius);
     renderer.render(scene, cam);
     devHud?.frame(performance.now());
