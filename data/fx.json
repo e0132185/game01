@@ -38,7 +38,8 @@
     "indicatorRadius": 0.26,
     "mode": "A",
     "turnRate": 2.4,
-    "steerLimit": 1.1,
+    "backLimit": 2.3,
+    "moveFollow": 0.5,
     "_layout": "[高さ, 距離, 下寄せ角(rad)]",
     "A": {
       "landscape": [

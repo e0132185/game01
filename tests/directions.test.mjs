@@ -44,16 +44,14 @@ test('画面外の敵・画面内の後方予兆・接近弾を優先順で表�
     enemies[0].state = 'wind';
     visible();
     assert.match(hud.style.backgroundImage, /50% 100%/);
-    assert.match(elements[0].textContent, /後方から攻撃/);
     enemies[0].dead = true;
     w.proj.push({ owner: 'enemy', x: 0, z: 5, vx: 0, vz: -9, life: 2 });
     visible();
     assert.match(hud.style.backgroundImage, /50% 100%/);
-    assert.match(elements[0].textContent, /後方から弾/);
     w.proj[0].owner = 'player';
     visible();
     assert.equal(hud.style.backgroundImage, '');
-    assert.ok(elements[0].hidden);
+    assert.ok(!elements.some(el => el.className === 'danger-label')); // 文字の警告は廃止（#46）
     w.phase = 'over';
     assert.equal(visible().length, 0);
   } finally {
