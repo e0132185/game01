@@ -7,14 +7,14 @@
 body{margin:0;background:#f2f2fa;color:#362740;font:15px system-ui;text-align:center}
 canvas{display:block;touch-action:none;cursor:grab}
 nav{position:absolute;bottom:3%;width:100%}
-button{padding:10px 16px;border:1px solid #ccc;border-radius:20px;background:white;color:inherit}
+button{padding:10px 8px;border:1px solid #ccc;border-radius:20px;background:white;color:inherit}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
-<nav>ドラッグで回転　<button id="turn">背面へ</button> <button id="pose">可動確認</button></nav>
+<nav><button id="zoom">顔を拡大</button> <button id="focus">戦闘の表情</button> <button id="turn">背面へ</button> <button id="pose">可動確認</button></nav>
 <script type="module">
 import * as T from 'three';
 import {createHeroModel} from './hero.js';
-const {root,joints}=createHeroModel();
+const {root,joints,express}=createHeroModel();
 const scene=new T.Scene(), camera=new T.OrthographicCamera(), renderer=new T.WebGLRenderer({antialias:true});
 document.body.append(renderer.domElement);
 renderer.setClearColor(0xf2f2fa);
@@ -23,8 +23,10 @@ key.position.set(2,4,5);
 scene.add(root,key,new T.HemisphereLight(0xfffaff,0xffdfed,2));
 camera.position.set(0,.92,5);
 function draw(){renderer.render(scene,camera);}
+let closeUp=false, focused=false;
 function resize(){
-  const aspect=innerWidth/innerHeight, h=Math.max(1.23,.84/aspect);
+  const aspect=innerWidth/innerHeight, h=closeUp?Math.max(.32,.27/aspect):Math.max(1.23,.84/aspect);
+  camera.position.y=closeUp?1.74:.92;
   Object.assign(camera,{top:h,bottom:-h,left:-h*aspect,right:h*aspect});
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -56,5 +58,8 @@ document.querySelector('#pose').onclick=e=>{
   e.target.textContent=active?'直立に戻す':'可動確認';
   draw();
 };
+document.querySelector("#zoom").onclick=e=>{closeUp=!closeUp;e.target.textContent=closeUp?"全身":"顔を拡大";resize();};
+document.querySelector("#focus").onclick=e=>{focused=!focused;e.target.textContent=focused?"待機の表情":"戦闘の表情";};
+renderer.setAnimationLoop(ms=>{express(ms*.001,{swing:Number(focused)});draw();});
 </script>
 </html>
