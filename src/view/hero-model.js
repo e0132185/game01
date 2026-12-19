@@ -16,7 +16,7 @@ function spring(k = 60, d = 9) {
 }
 
 export const DEAD_TAIL = -1.4; // 仰向けのとき、髪を頭の上側へ逃がして地面に埋めない
-export const FALL_LIFT = 0.24; // 仰向けのとき、背中・髪の厚み分だけ持ち上げる
+export const FALL_LIFT = 0.25; // 仰向けのとき、背中・髪の厚み分だけ持ち上げる
 export const HERO_MODEL_SCALE = 0.9; // 髪込み約 2 → 既存の主人公と同じ約 1.8 に合わせる
 
 export function makeHeroModel() {
@@ -94,6 +94,7 @@ export function makeHeroModel() {
   function update(dt, P) {
     fall(P);
     if (!dt) return; t += dt;
+    model.express?.(t, P); // 表情・瞬き・待機の呼吸（Codex の #53/#57、接続は #56）。胴の上下と頭の向きを書き込む
     const vx = ready ? (P.x - px) / dt : 0, vz = ready ? (P.z - pz) / dt : 0;
     let dyaw = g.rotation.y - pyaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
     const yawRate = ready ? dyaw / dt : 0; px = P.x; pz = P.z; pyaw = g.rotation.y; ready = true;
@@ -150,6 +151,7 @@ export function makeHeroModel() {
   function reset() {
     ready = false; t = 0; px = pz = pyaw = 0; prevArm = { R: 0, L: 0 };
     inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0);
+    model.express?.(0);
     const all = [sleeves.R.x, sleeves.R.z, sleeves.L.x, sleeves.L.z, sashes.R, sashes.L, tail.x, tail.z];
     for (const sp of all) { sp.a = 0; sp.v = 0; }
     pose.R = rest(); pose.L = rest(); twist = 0; act = null; actT = 0; still = 0; lean = 0;
