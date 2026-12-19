@@ -3,8 +3,8 @@
 import * as T from 'three';
 import base from './hm08.js';
 
-const blue=0x383285, dark=0x201d43, red=0xe33748, wine=0x8a1738, gold=0xeeb869;
-const skin=0xffd4bf, hair=0xe6daea, rose=0xcd939e, ink=0x342433;
+const blue=0x413674, dark=0x201d43, red=0xc93444, wine=0x8a1738, gold=0xeeb869;
+const skin=0xffd4bf, hair=0xe0dbea, rose=0xcd939e, ink=0x342433;
 const V=T.Vector3;
 
 export function createHeroModel(){
@@ -58,7 +58,7 @@ export function createHeroModel(){
        float arcs=(1.-smoothstep(.058,.12+aa*2.,band))*(1.-smoothstep(.52,.61,ring));
        float mask=(1.-smoothstep(.04,.20,aa))*smoothstep(272.,340.,vFinish.w)
                   *(1.-smoothstep(410.,520.,vFinish.w));
-       outgoingLight+=vec3(.066,.042,.092)*arcs*mask;
+       outgoingLight+=vec3(.018,.012,.027)*arcs*mask;
      }
      // Ink at grazing angles and a narrow reflected light on the inner edge.
      float rim=smoothstep(.62,.87,edge);
@@ -134,39 +134,27 @@ export function createHeroModel(){
    return {paint(mode){faceMode=mode;},g,loft,ball,line,finish,add,count:()=>pos.length/3};
  }
  const body=part('body',0,590), {loft,ball,line}=body;
- loft(ink,[[790,0,0,35,33],[797,0,0,33,31]]);
+ // Pleated crimson obi with a sunburst clasp. The knot sits above the tails.
+ loft(wine,[[590,0,0,78,64],[624,0,0,65,53],[653,0,0,65,55],[664,0,0,68,58]]);
+ for(const h of [607,643,660]){
+   const r=h===607?74:67;
+   loft(red,[[h,0,0,r,57,4],[h+5,0,0,r,57,4]]);
+ }
+ loft(ink,[[623,0,0,70,60],[634,0,0,69,60]]);
+ loft(gold,[[627,0,0,71,61],[630,0,0,71,61]]);
+ for(let j=0;j<14;j++){
+   const a=j*Math.PI/7;
+   ball(gold,13*Math.sin(a),629+13*Math.cos(a),61,2,7,2,-a);
+ }
+ ball(gold,0,629,63,11,11,5);
  for(const s of [-1,1]){
-   line(ink,2.8,[s*23,792,21],[0,759,54],[-s*28,741,63]);
+   loft(red,[[594,s*38,-69,13,6],[616,s*35,-74,25,14],[641,s*37,-67,19,9,s*7]]);
+   line(wine,3,[0,615,-81],[s*25,618,-88],[s*49,631,-79]);
  }
- ball(gold,0,759,54,9,9,4);ball(0x53c6ae,0,759,58,6,6,3);
- loft(red,[[603,0,0,68,54],[625,0,0,58,49],[674,0,0,56,47],[681,0,0,59,48]]);
- loft(ink,[[621,0,0,62,53],[666,0,0,59,50]]);
- for(const y of [640,646]) loft(gold,[[y,0,0,64,55],[y+4,0,0,64,55]]);
- for(const s of [-1,1]){
-   line(gold,4,[0,643,56],[s*20,654,57],[s*24,639,58],[0,643,58],[s*9,616,65]);
-   ball(gold,s*9,603,67,5,15,5);
-   // Layered obi bow and the crossed back collar.
-   loft(red,[[582,s*44,-68,18,8],[612,s*42,-78,40,18],[653,s*52,-69,30,11,15*s],[663,s*56,-66,23,6,14*s]]);
-   line(wine,6,[s*6,619,-92],[s*45,623,-94],[s*74,640,-84]);
-   line(gold,2,[s*4,627,-94],[s*42,635,-94],[s*79,655,-78]);
- }
- // Five-petal crest echoes the falling blossoms and the sash embroidery.
- for(let i=0;i<5;i++){
-   const a=i*2*Math.PI/5;
-   ball(gold,11*Math.sin(a),741+11*Math.cos(a),-59,4,8,2,-a);
- }
- ball(red,0,741,-60,4,4,2);
- ball(wine,0,616,-92,19,20,12);
- ball(gold,0,619,-101,12,13,5);
- ball(0x53c6ae,0,619,-106,7,8,4);
- // Folded shoulder wrap, dark inner edge and a crossed sash at the small of the back.
- for(const s of [-1,1]){
-   loft(wine,[[557,s*104,-87,1,1],[604,s*75,-92,24,7,14*s],[637,s*55,-86,26,10,18*s],[654,s*24,-80,11,4]]);
-   line(gold,2,[s*103,561,-89],[s*91,615,-99],[s*67,645,-98],[s*26,651,-86]);
- }
+ ball(wine,0,616,-83,16,17,11);
  // Anchor the wrap to the pelvis, so a torso twist cannot pull it through a leg.
  const wrap=part('wrap',0,590);
- wrap.loft(dark,[[502,0,0,93,67,0,28],[549,0,0,87,65],[615,0,0,66,53]],36);
+ wrap.loft(dark,[[500,0,0,92,65,0,28],[549,0,0,80,63],[610,0,0,63,52]],36);
  // Each overlapping panel runs from the front diagonal around the hip to the back.
  for(const side of [-1,1]){
    const pts=[], colors=[], indices=[], borders=[[],[],[],[]];
@@ -178,11 +166,11 @@ export function createHeroModel(){
        const a=T.MathUtils.lerp(-1.08+1.24*t,3.62-.49*t,u);
        const high=Math.abs(Math.sin(a));
        const point=Math.min(1,Math.abs(high-.40)*1.9);
-       const edge=449+72*point+side*5;
-       const y=T.MathUtils.lerp(619,edge,t);
-       const fall=(619-y)/165;
+       const edge=434+67*point+side*5;
+       const y=T.MathUtils.lerp(609,edge,t);
+       const fall=(609-y)/165;
        const fold=(3*Math.sin(12*a+t)+2*Math.sin(20*a))*fall;
-       const x=side*(68+43*Math.sin(fall*1.9)+fold)*Math.sin(a);
+       const x=side*(69+31*Math.sin(fall*1.9)+fold)*Math.sin(a);
        const front=Math.cos(a)>0;
        const ease=front?6:0;
        const z=(57+(32+ease)*fall+fold)*Math.cos(a)+(side<0?5:0);
@@ -480,19 +468,18 @@ export function createHeroModel(){
  // Tied fan of blade-shaped locks. The ends separate, the roots stay gathered.
  for(let i=-5;i<=5;i++){
    const u=i/5, span=Math.abs(u);
-   const tip=727+98*span+19*Math.sin(i*4);
+   const tip=972+80*Math.cos(i*1.65)+40*Math.sin(i*4);
    const curve=new T.CatmullRomCurve3([
-     new V(26,947,-46),new V(25+u*29,985-span*18+6*Math.cos(i*3),-88),
-     new V(34+u*54,967-span*22+10*Math.sin(i*4),-134),
-     new V(46+u*79,890+span*24,-151-13*Math.cos(i*3)),
-     new V(67+u*85,tip+45,-155+18*Math.sin(i*4)),
-     new V(79+u*92,tip,-148+23*Math.sin(i*4))
+     new V(26,947,-46),new V(26+u*22,976+10*Math.cos(i*3),-83),
+     new V(33+u*38,1016+6*span+13*Math.sin(i*4),-122),
+     new V(49+u*69,(1017+tip)*.5+12,-156-10*Math.cos(i*3)),
+     new V(67+u*103,tip+14*span,-196+19*Math.sin(i*4))
    ]);
    const mesh=new T.TubeGeometry(curve,24,1,10,false), attr=mesh.attributes.position;
    const rgb=[];
    for(let j=0;j<=24;j++){
      const t=j/24, center=curve.getPointAt(t);
-     const radius=.3+(7+14*Math.sin(t*Math.PI))*(1-T.MathUtils.smoothstep(t,.68,1));
+     const radius=.3+(6+12*Math.sin(t*Math.PI))*(1-T.MathUtils.smoothstep(t,.49,1));
      for(let k=0;k<=10;k++){
        const idx=j*11+k;
        const point=new V().fromBufferAttribute(attr,idx).sub(center);
@@ -507,85 +494,58 @@ export function createHeroModel(){
    }
    tuft.add(mesh,hair,rgb);
  }
- // Lacquered floral comb, angled pins and small gold stamens at the tie.
- for(const s of [-1,1]){
-   tuft.line(gold,2.1,[37,947,-4],[62,965,1],[88,997+s*13,0]);
-   tuft.ball(red,88,997+s*13,0,4,6,4,-.55);
+ // Braided vermilion tie, visible from the back.
+ for(let j=0;j<24;j++){
+   const a=j*Math.PI/12;
+   tuft.ball(j%2?red:wine,26+37*Math.cos(a),969+21*Math.sin(a),-68+20*Math.sin(a),9,10,8,-a);
  }
- for(let j=0;j<8;j++){
-   const a=j*Math.PI/4+.18, x=Math.sin(a),y=Math.cos(a);
-   tuft.ball(wine,48+17*x,950+17*y,20,11,22,7,-a);
-   tuft.ball(red,48+13*x,950+13*y,26,8,16,6,-a);
-   tuft.ball(gold,48+9*x,950+9*y,33,1.7,4,2,-a);
- }
- tuft.ball(gold,48,950,33,8,8,5);
- tuft.ball(0x23aea9,48,950,38,5,5,3);
  // The ornament stays anchored while the hair tips trail changes of direction.
  tuft.finish();
- drape(tuft.g,1,232,17);
+ drape(tuft.g,1,90,9);
  for(const s of [-1,1]){
    const side=s<0?'R':'L';
    const leg=part('thigh'+side,s*44,521);
-   const thigh=new T.BufferGeometry();
-   const coords=base.thigh.map((v,i)=>v*(i%3===0?s:1)/100);
-   thigh.setAttribute('position',new T.Float32BufferAttribute(coords,3));
-   thigh.setIndex(s>0?base.legFaces:base.legFaces.slice().reverse());
-   leg.add(thigh,skin);
-   leg.loft(ink,[[320,s*54,0,28,30],[425,s*49,0,41,49,0,-14]]);
-   leg.loft(gold,[[421,s*49,0,42,50,0,-14],[429,s*49,0,42,50,0,-14]]);
+   leg.loft(0x211a32,[[463,s*46,0,47,51,-5*s],[500,s*44,0,48,54],[536,s*42,0,42,48]]);
    leg.finish();
    const shin=part('shin'+side,s*54,330,0,leg.g);
    const X=s*58;
-   shin.loft(ink,[[53,X,2,22,26],[92,X,0,19,21],[330,X,0,25,28]]);
+   // The boot overlaps the lower end of the skinned calf.
+   shin.loft(ink,[[54,X,3,22,26],[93,X,0,19,22],[144,X,-2,22,26],
+     [211,X,-5,30,35],[249,X,-4,31,34],[270,X,-2,31,34,0,-8]]);
+   for(const [h,w,d] of [[85,22,25],[237,32,35],[249,32,35]]){
+     shin.loft(wine,[[h,X,-3,w,d],[h+7,X,-3,w,d]]);
+     shin.line(red,2.3,[X-w*.63,h+7,d-5],[X,h+1,d],[X+w*.63,h+7,d-5]);
+   }
+   for(const k of [-1,1]){
+     shin.line(red,3,[X,241,33],[X+k*16,252,32],[X+k*18,241,34],[X,242,34],[X+k*10,206,34]);
+     shin.line(wine,2,[X+k*16,93,18],[X-k*12,126,21],[X+k*17,156,21]);
+   }
+   shin.ball(gold,X,243,35,4,4,3);
    const ankle=part('ankle'+side,X,59,3,shin.g);
    ankle.loft(ink,[[10,X,12,26,50],[44,X,5,24,35],[66,X,2,21,25]]);
    ankle.ball(ink,X,19,27,26,18,46);
    ankle.ball(ink,X,59,3,22,20,24);
+
+   ankle.loft(0x171225,[[9,X,21,26,54],[16,X,21,27,54],[20,X,20,26,52]]);
    ankle.finish();
-   shin.loft(wine,[[74,X,0,26,29],[122,X,0,19,23],[240,X,0,32,35],[300,X,1,29,35],[338,X,0,38,41,0,-11]]);
-   for(const [h,w,d] of [[74,27,30],[338,39,42]]) shin.loft(gold,[[h,X,0,w,d,0,h>300?-11:0],[h+4,X,0,w,d,0,h>300?-11:0]]);
-   // The kneecap covers the cut end of the shin even with a deeply bent knee.
-   shin.ball(ink,X,330,0,33,34,35);
-   shin.ball(wine,X,331,19,34,35,25);
-   shin.line(gold,1.8,[X-29,343,30],[X,320,44],[X+29,343,30]);
-   shin.ball(gold,X,339,44,4,8,2);
-   shin.line(gold,2,[X,80,29],[X,128,24],[X,260,36],[X,344,42]);
-   for(const [y,w] of [[114,23],[294,33]]) shin.loft(dark,[[y,X,0,w,w+5],[y+10,X,0,w,w+5]]);
-   for(const d of [-1,1])shin.line(dark,5,[X,296,40],[X+d*22,305,42],[X+d*24,291,43],[X,296,46],[X+d*12,251,43]);
    shin.finish();
    const tail=part('sash'+side,s*62,610,-48,body.g);
-   tail.loft(wine,[[134,s*142,-106,1,1],[246,s*127,-98,32,9,25*s],[440,s*107,-74,26,13],[610,s*53,-45,20,14]]);
-   for(const h of [252,316,375])for(let j=0;j<5;j++){
-     const a=j*2*Math.PI/5;
-     tail.ball(gold,s*(150-h*.1)+8*Math.sin(a),h+8*Math.cos(a),-112+(h-250)*.15,4,5,2);
-   }
+   tail.loft(red,[[422,s*46,-98,18,4,14*s],[498,s*37,-92,19,6],[575,s*25,-82,17,6],[616,s*8,-78,12,6]]);
    tail.finish();
-   drape(tail.g,s,476,48);
+   drape(tail.g,s,190,19);
    const arm=part('arm'+side,s*87,755,0,body.g);
-   // Gathered sleeve with overlapping lacquer bands following the deltoid.
-   arm.loft(blue,[[598,s*151,16,36,38],[635,s*145,11,40,40],
-     [671,s*128,4,38,38],[704,s*111,1,34,35],[729,s*102,0,29,30]]);
-   arm.loft(wine,[[678,s*121,1,41,42,-8*s],[706,s*111,0,41,41,-7*s],
-     [729,s*101,0,37,38,-6*s],[741,s*96,0,29,32,-5*s],[746,s*94,0,24,26,-5*s]]);
-   for(let j=0;j<3;j++){
-     const x=s*(121-6*j), y=679+15*j;
-     arm.loft(j===2?red:dark,[[y,x,1,40,42,-8*s],[y+12,x-4*s,0,39,41,-8*s]]);
-     arm.loft(gold,[[y,x,1,41,43,-8*s],[y+2,x,1,41,43,-8*s]]);
+   if(s>0){
+     arm.loft(blue,[[607,151,16,31,33],[649,138,11,33,34],[691,120,4,31,32],[710,111,2,29,32,8]]);
+     arm.loft(wine,[[699,116,3,31,33,8],[711,111,2,30,33,8],[714,110,2,19,20,8]]);
+     arm.finish();
    }
-   for(const z of [-1,1]){
-     for(let j=0;j<5;j++){
-       const a=j*2*Math.PI/5;
-       arm.ball(gold,s*108+6*Math.sin(a),716+6*Math.cos(a),z*43,3,6,2,-a);
-     }
-     arm.ball(red,s*108,716,z*45,4,4,2);
-   }
-   arm.finish();
    const fore=part('foreArm'+side,s*151,620,16,arm.g);
-   fore.ball(blue,s*151,620,16,35,35,37);
-   fore.loft(blue,[[553,s*171,26,39,41,19*s],[572,s*165,25,37,39,13*s],[594,s*163,23,35,36,9*s],[628,s*151,16,35,40]]);
-   fore.loft(dark,[[551,s*171,26,40,42,19*s],[554,s*171,26,40,42,19*s]]);
-   fore.loft(gold,[[552,s*171,26,41,43,19*s],[555,s*171,26,41,43,19*s]]);
-   fore.loft(ink,[[506,s*210,55,15,17],[539,s*192,41,17,19],[594,s*165,28,23,24]]);
+   if(s>0){
+     fore.ball(blue,151,620,16,32,32,32);
+     fore.loft(blue,[[521,202,51,27,26,9],[567,179,35,33,35],[621,151,16,32,33]]);
+   }
+   fore.loft(ink,[[506,s*210,55,15,17],[539,s*192,41,17,19],[584,s*170,27,24,25],[606,s*160,20,23,24,6*s]]);
+   fore.loft(wine,[[594,s*165,25,25,26,6*s],[604,s*160,20,24,25,6*s]]);
    for(const [h,x,z] of [[521,203,50],[539,192,41]]){
      fore.loft(wine,[[h,s*x,z,18,20,6*s],[h+6,s*(x-3),z-2,18,20,6*s]]);
      fore.loft(gold,[[h,s*x,z,19,21,6*s],[h+2,s*(x-1),z,19,21,6*s]]);
@@ -598,52 +558,52 @@ export function createHeroModel(){
    fore.ball(skin,s*207,495,75,6,11,6,-s*.53);
    fore.finish();
    const sleeve=part('sleeve'+side,s*156,620,0,fore.g);
-   // Open hanging sleeve. A ruled surface between the wrist and the free hem;
-   // the second side is crimson lining, joined to the outer cloth at the edge.
-   const rail=(...pts)=>new T.CatmullRomCurve3(pts.map(a=>new V(...a)));
-   const outer=rail([155,641,12],[210,577,19],[174,485,-50],[204,373,-78],
-                    [176,269,-98],[146,165,-117]);
-   const inner=rail([145,635,-12],[126,529,-14],[105,441,-36],[93,326,-64],
-                    [128,244,-93],[146,165,-117]);
-   const surface=(t,u)=>{
-     const v=inner.getPoint(t).lerp(outer.getPoint(t),u);
-     const taper=Math.sin(Math.PI*t)**.55;
-     v.y+=taper*(19*Math.sin(u*Math.PI)+11*Math.sin(t*12+u*3));
-     v.z+=taper*(28*Math.sin(u*Math.PI)+8*Math.sin(u*7+t*10));
-     v.x*=s;
-     return v;
-   };
-   const n=16, m=32;
-   for(const d of [1,-1]){
-     const pts=[],rgb=[],idx=[];
-     for(let j=0;j<=m;j++) for(let k=0;k<=n;k++){
-       const t=j/m, u=k/n, v=surface(t,u);
-       v.z+=d*(1+8*Math.sin(Math.PI*u)*Math.sin(Math.PI*t));
-       pts.push(...v.toArray());
-       const c=new T.Color(d<0?wine:blue);
-       c.multiplyScalar(.68+.26*Math.sin(u*7+t*10)+.22*u);
-       rgb.push(c.r,c.g,c.b);
-       if(j&&k){
-         const a=j*(n+1)+k, b=a-n-1;
-         idx.push(b-1,b,a-1,a-1,b,a);
+   if(s>0){
+     // Open hanging sleeve. A ruled surface between the wrist and the free hem;
+     // the second side is crimson lining, joined to the outer cloth at the edge.
+     const rail=(...pts)=>new T.CatmullRomCurve3(pts.map(a=>new V(...a)));
+     const outer=rail([162,639,12],[226,542,47],[229,475,-18],[234,392,-63],[205,345,-87]);
+     const inner=rail([137,622,-10],[122,545,-24],[112,472,-42],[120,423,-66],[145,391,-83]);
+     const surface=(t,u)=>{
+       const v=inner.getPoint(t).lerp(outer.getPoint(t),u);
+       const taper=Math.sin(Math.PI*t)**.55;
+       v.y+=taper*(19*Math.sin(u*Math.PI)+11*Math.sin(t*12+u*3));
+       v.z+=taper*(28*Math.sin(u*Math.PI)+8*Math.sin(u*7+t*10));
+       v.x*=s;
+       return v;
+     };
+     const n=16, m=32;
+     for(const d of [1,-1]){
+       const pts=[],rgb=[],idx=[];
+       for(let j=0;j<=m;j++) for(let k=0;k<=n;k++){
+         const t=j/m, u=k/n, v=surface(t,u);
+         v.z+=d*(1+8*Math.sin(Math.PI*u)*Math.sin(Math.PI*t));
+         pts.push(...v.toArray());
+         const c=new T.Color(d<0?wine:blue);
+         c.multiplyScalar(.68+.26*Math.sin(u*7+t*10)+.22*u);
+         rgb.push(c.r,c.g,c.b);
+         if(j&&k){
+           const a=j*(n+1)+k, b=a-n-1;
+           idx.push(b-1,b,a-1,a-1,b,a);
+         }
+       }
+       sleeve.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(idx),d<0?wine:blue,rgb);
+     }
+     for(const u of [0,1]){
+       const edge=Array.from({length:17},(_,i)=>surface(i/16,u).toArray());
+       sleeve.line(u?gold:red,u?2.1:2.8,...edge);
+     }
+     // Embroidered blossom clusters on both faces of the free sleeve.
+     for(const [t,u,r] of [[.68,.48,10],[.81,.73,6],[.55,.32,5]]){
+       const center=surface(t,u);
+       for(let j=0;j<5;j++){
+         const a=j*2*Math.PI/5;
+         sleeve.ball(gold,center.x+r*Math.sin(a),center.y+r*Math.cos(a),center.z+10,r*.47,r*.84,3,-a);
        }
      }
-     sleeve.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(idx),d<0?wine:blue,rgb);
+     sleeve.finish();
+     drape(sleeve.g,s,280,32);
    }
-   for(const u of [0,1]){
-     const edge=Array.from({length:17},(_,i)=>surface(i/16,u).toArray());
-     sleeve.line(u?gold:red,u?2.1:2.8,...edge);
-   }
-   for(const t of [.27,.62]){
-     const cord=Array.from({length:12},(_,i)=>{
-       const u=i/11, a=t+.13*(1-u), v=surface(a,u);
-       v.z+=2+8*Math.sin(Math.PI*u)*Math.sin(Math.PI*a);
-       return v.toArray();
-     });
-     sleeve.line(red,1.7,...cord);
-   }
-   sleeve.finish();
-   drape(sleeve.g,s,438,48);
    const sword=part('sword'+side,s*218,486,63,fore.g);
    const p=(y,w,t,z=63)=>[y,s*218,z,w,t];
    sword.loft(ink,[p(424,9,9),p(544,9,9)],10);
@@ -692,12 +652,12 @@ export function createHeroModel(){
        y-=2*w;
      }else if(name==='ponytail'){
        const f=smooth(-z,27,112), t=smooth(-y,-10,220)*f;
-       x+=45*t-12*f;
+       x-=12*f;
        z-=24*t;
        y+=22*t;
      }else{
        const t=smooth(-y,40,475);
-       x+=side*(34*t-36*Math.sin(t*Math.PI));
+       x+=side*18*t;
        if(side>0) y+=50*t;
        z-=30*t;
      }
@@ -707,15 +667,17 @@ export function createHeroModel(){
  }
  // Bake the head proportion into the mesh and its relative shape keys.
  // Local node scales stay at one for the Blender round trip.
- tuft.g.position.multiplyScalar(.88);
+ tuft.g.position.multiplyScalar(.80);
  for(const node of [head.g,tuft.g]){
    const g=node.children.find(o=>o.isMesh).geometry;
    for(const attr of [g.attributes.position,...(g.morphAttributes.position || [])]){
-     for(let i=0;i<attr.array.length;i++) attr.array[i]*=.88;
+     for(let i=0;i<attr.array.length;i++) attr.array[i]*=.80;
    }
  }
  const torso=makeTorso(root,joints);
+ const limbs=makeLimbs(root,joints,material);
  return {root,joints,express,followLegs,dispose(){
+   limbs.skeleton.dispose();
    torso.skeleton.dispose();
    torso.material.dispose();
    root.traverse(obj=>obj.geometry?.dispose());
@@ -729,9 +691,10 @@ function makeTorso(root,joints){
  const geometry=new T.BufferGeometry(), positions=[], indices=[], weights=[];
  for(let i=0;i<base.torso.length;i+=4){
    const x=base.torso[i]/100, weight=base.torso[i+3]/100;
+   const elbow=weight*(1-T.MathUtils.smoothstep(base.torso[i+1]/100,593,647));
    positions.push(x,base.torso[i+1]/100,base.torso[i+2]/100);
-   indices.push(0,x<0?1:2,0,0);
-   weights.push(1-weight,weight,0,0);
+   indices.push(0,x<0?1:2,x<0?3:4,0);
+   weights.push(1-weight,weight-elbow,elbow,0);
  }
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
@@ -746,11 +709,11 @@ function makeTorso(root,joints){
      vec3 p=garment;
      float x=abs(p.x);
      float edge=p.z>0.?min(p.y-704.-1.73*x,26.-x):min(p.y-795.+.24*x,26.-x);
-     float shoulder=55.-x-.36*(p.y-748.);
+     float shoulder=65.-x-.46*(p.y-748.);
      float seam=min(-edge,max(shoulder,751.-p.y-.42*x));
      float width=clamp(fwidth(seam),.8,4.);
      vec3 skinTint=vec3(1.,.67,.54);
-     vec3 indigo=vec3(.047,.029,.238);
+     vec3 indigo=vec3(.056,.036,.18);
      vec3 red=vec3(.69,.026,.061);
      float fold=sin(.28*(p.y-685.)+.15*p.x+1.4*sin(p.x*.05));
      vec3 textile=indigo*(.95+.14*fold);
@@ -764,6 +727,12 @@ function makeTorso(root,joints){
      }
      float cover=smoothstep(-width,width,seam);
      cover=max(cover,1.-smoothstep(704.,710.,p.y));
+     cover*=1.-smoothstep(75.,84.,x);
+     // Rising sun on the back, fixed to the bind pose.
+     vec2 q=vec2(p.x,p.y-721.);
+     float r=length(q);
+     if(p.z<0. && q.y>=-3. && r<33. && (r<13. || q.y<0. || (r>17. && cos(atan(q.y,q.x)*22.)>.5)))
+       textile=vec3(.88,.52,.18);
      diffuseColor.rgb=mix(skinTint,textile,cover);
    `).replace('#include <opaque_fragment>',`
      outgoingLight=mix(outgoingLight,diffuseColor.rgb,.32);
@@ -775,6 +744,38 @@ function makeTorso(root,joints){
  panel.frustumCulled=false;
  root.add(panel);
  root.updateMatrixWorld(true);
- panel.bind(new T.Skeleton([joints.body,joints.armR,joints.armL]));
+ panel.bind(new T.Skeleton([joints.body,joints.armR,joints.armL,joints.foreArmR,joints.foreArmL]));
  return panel;
+}
+
+// Preserve the anatomical surface through the knees; both legs share one draw.
+function makeLimbs(root,J,material){
+ const bones=[J.thighR,J.shinR,J.thighL,J.shinL];
+ const pos=[],tri=[],ids=[],weights=[],colors=[];
+ for(const s of [-1,1]){
+   const offset=pos.length/3, index=s<0?0:2;
+   for(let i=0;i<base.thigh.length;i+=3){
+     const y=base.thigh[i+1]/100;
+     pos.push(s*base.thigh[i]/100,y,base.thigh[i+2]/100);
+     const bend=T.MathUtils.smoothstep(y,297,363);
+     ids.push(index,index+1,0,0);
+     weights.push(bend,1-bend,0,0);
+     const c=new T.Color(skin).multiplyScalar(1-.23*T.MathUtils.smoothstep(y,397,458));
+     colors.push(c.r,c.g,c.b);
+   }
+   const faces=s<0?base.legFaces.slice().reverse():base.legFaces;
+   for(const i of faces)tri.push(offset+i);
+ }
+ const geo=new T.BufferGeometry();
+ for(const [name,data,size] of [['position',pos,3],['color',colors,3],['finishKind',new Float32Array(pos.length/3*4),4],['skinWeight',weights,4]])
+   geo.setAttribute(name,new T.Float32BufferAttribute(data,size));
+ geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));
+ geo.setIndex(tri);
+ geo.computeVertexNormals();
+ const mesh=new T.SkinnedMesh(geo,material);
+ mesh.name='bendingJoints';
+ mesh.frustumCulled=false;
+ root.add(mesh);
+ mesh.bind(new T.Skeleton(bones));
+ return mesh;
 }

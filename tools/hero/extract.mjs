@@ -13,7 +13,11 @@ const code = src.replace("'./hm08.js'", JSON.stringify(pathToFileURL(baseFile).h
 const {createHeroModel} = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const {root, joints} = createHeroModel();
 const parts = Object.entries(joints).map(([name, joint]) => {
-  const g = joint.children.find(x => x.isMesh).geometry;
+  const g = joint.children.find(x => x.isMesh)?.geometry;
+  if (!g) return {
+    name, parent: joint.parent.name, pivot: joint.position.toArray(), rotation: joint.rotation.z,
+    vertices: [], colors: [], faces: [], shapes: []
+  };
   return {
     name, parent: joint.parent === root ? null : joint.parent.name,
     pivot: joint.position.toArray(), rotation: joint.rotation.z,
@@ -28,11 +32,15 @@ const colors = [];
 for(let i=0;i<vertices.length;i+=3) {
   const x=Math.abs(vertices[i]), y=vertices[i+1], z=vertices[i+2];
   const edge=z>0 ? Math.min(y-704-1.73*x,26-x) : Math.min(y-795+.24*x,26-x);
-  const seam=Math.min(-edge,Math.max(55-x-.36*(y-748),751-y-.42*x));
-  colors.push(...(seam<0 && y>710 ? [1,.67,.54] : seam<5 ? [.69,.026,.061] : [.047,.029,.238]));
+  const seam=Math.min(-edge,Math.max(65-x-.46*(y-748),751-y-.42*x));
+  colors.push(...(x>79 || (seam<0 && y>710) ? [1,.67,.54] : seam<5 ? [.69,.026,.061] : [.047,.029,.238]));
 }
 parts.push({name:'torso',parent:null,pivot:[0,0,0],rotation:0,vertices,colors,
             faces:[...panel.index.array],shapes:[]});
+const legs = root.getObjectByName('bendingJoints').geometry;
+parts.push({name:'bendingJoints',parent:null,pivot:[0,0,0],rotation:0,
+  vertices:[...legs.attributes.position.array], colors:[...legs.attributes.color.array],
+  faces:[...legs.index.array], shapes:[]});
 await writeFile(output, JSON.stringify({
   sha: createHash('sha256').update(src).update(await readFile(baseFile)).digest('hex'), scale: root.scale.x, parts
 }), {flag:'wx'});

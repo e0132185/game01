@@ -21,12 +21,12 @@ for name, rows in edits.items():
     for i, x, y, z in rows:
         if type(i) is not int or i < 0 or not all(math.isfinite(v) for v in [x,y,z]):
             raise ValueError(name)
-anchor = ' return {root,joints,express,dispose(){'
+anchor = ' return {root,joints,express,followLegs,dispose(){'
 if src.count(anchor.encode()) != 1:
     raise ValueError('Model entry point changed')
 apply = '''
  for (const [name, edits] of Object.entries(EDITS)) {
-   const geometry = name === 'torso' ? torso.geometry : joints[name].children.find(o => o.isMesh).geometry;
+   const geometry = name === 'torso' ? torso.geometry : name === 'bendingJoints' ? limbs.geometry : joints[name].children.find(o => o.isMesh).geometry;
    const a = geometry.attributes.position;
    for (const [i,x,y,z] of edits) {
      if (i >= a.count) throw Error('Vertex outside mesh: '+name);

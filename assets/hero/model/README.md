@@ -1,3 +1,13 @@
+# 主人公 A（#97、PR #98）
+
+![正面・背面](adult-views.jpg)
+
+通常頭身の二刀流。肩と肘は torso、左右の膝は bendingJoints で変形する。ゲームで使う関節、表情、揺れは `gallery.html` から確認できる。「戦闘へ」で本編の A を指定する。検査は `node tests/hero-rig.mjs /path/to/three@0.187.0`。
+
+![本編での斬撃](adult-slash.png)
+
+以下は過去の実装記録。
+
 # 主人公 A の立体試作（#40）
 
 ![正面・側面・背面](views.png)
