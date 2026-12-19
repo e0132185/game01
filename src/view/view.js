@@ -11,6 +11,7 @@ import { createFx } from './fx.js';
 import { createGroundAlert } from './ground-alert.js';
 import { createShowcase } from './showcase.js';
 import { createLockMarker } from './lock-marker.js';
+import { addStageProps } from './stage-props.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import { makeProjectile, syncProjectile } from './projectile.js';
@@ -22,6 +23,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createView(stage, fxCfg, combatCfg, content) {
   const { renderer, scene, cam, petals, sky, hideObstructions } = createScene(stage, fxCfg, combatCfg.arena);
+  addStageProps(scene, combatCfg.arena); // 岩・茂み（#71）
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
