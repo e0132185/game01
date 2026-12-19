@@ -13,6 +13,10 @@ test('ロックオン：最寄り→次の敵→解除、倒したら次へ、�
   w.enemies = [{ id: 1, x: 0, z: 3 }, { id: 2, x: 4, z: 0 }, { id: 3, x: 30, z: 30 }];
   toggleLock(w); assert.equal(P.lock, 1);
   toggleLock(w); assert.equal(P.lock, 2);
+  w.enemies.push({ id: 5, x: 0, z: -6 }); toggleLock(w); assert.equal(P.lock, 5); // 3体目まで順に回る（#74 レビュー）
+  toggleLock(w); assert.equal(P.lock, null); // 最後の次は解除
+  toggleLock(w); toggleLock(w); assert.equal(P.lock, 2);
+  w.enemies.pop();
   w.enemies[1].dead = true; updateLock(w);
   assert.equal(P.lock, 1); // 倒したら次に近い敵へ
   P.face = Math.PI; attack(w);

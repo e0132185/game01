@@ -9,11 +9,11 @@ const near = (w, skip) => {
     .sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
 };
 
-// ボタン：未ロックなら最寄り、ロック中なら次に近い別の敵、ほかにいなければ解除
+// ボタン：未ロックなら最寄り。ロック中は距離順の一覧で次の敵へ進み、いちばん遠い敵の次は解除する
 export function toggleLock(w) {
-  const P = w.player, cur = P.lock;
-  const list = near(w, cur);
-  P.lock = list.length ? list[0].id : null;
+  const P = w.player, list = near(w, null), i = list.findIndex(e => e.id === P.lock);
+  const next = P.lock == null || i < 0 ? list[0] : list[i + 1];
+  P.lock = next ? next.id : null;
   emit(w, 'lock', { id: P.lock });
 }
 
