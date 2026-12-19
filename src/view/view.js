@@ -27,7 +27,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const fx = createFx(scene);
   const groundAlert = createGroundAlert(scene, fxCfg.warning); // 足元の危険矢印（#46）
   const showcase = createShowcase(cam); // キャラを見せるカメラ演出（#54）
-  const lockMarker = createLockMarker(scene); // ロックオンの印（#69）
+  const lockMarker = createLockMarker(scene); // ロックオンの印（#73）
   const hud = createHud(content, fxCfg.warning);
   // 主人公：段階 5 の比較。A＝手続き生成 3D（hero.js）、C＝2D スプライト（hero-sprite.js）。
   // 画面右上のボタンで切り替える（選んだ方は次回も使う）。?hero=c / ?hero=a でも指定できる。

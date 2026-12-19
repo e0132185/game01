@@ -27,7 +27,7 @@ function startSwing(w) {
   P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0;
   P.swingDur = P.combo === 2 ? A.finisherDur : A.swingDur;
   P.swing = P.swingDur; P.hitDone = false;
-  // ロック中はその敵を狙う（#69）。いなければ従来どおり最寄りの敵へ自動照準
+  // ロック中はその敵を狙う（#73）。いなければ従来どおり最寄りの敵へ自動照準
   const locked = lockTarget(w);
   let best = locked, bd = locked ? -1 : A.autoAimRange;
   for (const e of locked ? [] : w.enemies) {

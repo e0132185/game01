@@ -1,4 +1,4 @@
-// ロックオンの印（#69）：狙っている敵の頭上に、回る赤い輪と下向きの三角を出す。カメラの方を向く
+// ロックオンの印（#73）：狙っている敵の頭上に、回る赤い輪と下向きの三角を出す。カメラの方を向く
 import * as THREE from 'three';
 
 export function createLockMarker(scene) {

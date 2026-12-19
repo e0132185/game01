@@ -7,7 +7,7 @@ import { attack } from '../src/sim/player.js';
 
 const combat = JSON.parse(readFileSync(new URL('../data/combat.json', import.meta.url)));
 
-test('ロックオン：最寄り→次の敵→解除、倒したら次へ、攻撃はロック先を向く（#69）', () => {
+test('ロックオン：最寄り→次の敵→解除、倒したら次へ、攻撃はロック先を向く（#73）', () => {
   const w = createWorld(combat, 1);
   const P = w.player; P.x = 0; P.z = 0;
   w.enemies = [{ id: 1, x: 0, z: 3 }, { id: 2, x: 4, z: 0 }, { id: 3, x: 30, z: 30 }];

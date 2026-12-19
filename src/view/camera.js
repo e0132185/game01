@@ -15,7 +15,7 @@ export function followYaw(yaw, player, dt, cfg) {
   return yaw + Math.max(-limit, Math.min(limit, delta * (1 - Math.exp(-rate * dt))));
 }
 
-// ロックオン中（#69）：背後視点のカメラは、主人公の後ろから狙った敵が見える向きへゆっくり回る。
+// ロックオン中（#73）：背後視点のカメラは、主人公の後ろから狙った敵が見える向きへゆっくり回る。
 // 回る速さの上限は通常と同じ（目が回らないように）
 export function lockYaw(yaw, player, target, dt, cfg) {
   const want = Math.atan2(target.x - player.x, target.z - player.z) - Math.PI;
