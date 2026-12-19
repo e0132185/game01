@@ -1,6 +1,7 @@
 // Three.js r187. Coordinates in design units (500 per world unit), +Z forward.
 // One indexed mesh per moving part. Pivots use the same design-space origin.
 import * as T from 'three';
+import base from './hm08.js';
 
 const blue=0x383285, dark=0x201d43, red=0xe33748, wine=0x8a1738, gold=0xeeb869;
 const skin=0xffd4bf, hair=0xe6daea, rose=0xcd939e, ink=0x342433;
@@ -114,14 +115,11 @@ export function createHeroModel(){
    return {g,loft,ball,line,finish,add,count:()=>pos.length/3};
  }
  const body=part('body',0,590), {loft,ball,line}=body;
- loft(blue,[[580,0,0,52,42],[650,0,0,53,44],[711,0,4,74,59],[743,0,-6,75,54],[779,0,-11,42,36]]);
- loft(skin,[[709,0,20,1,51],[736,0,20,38,52],[765,0,0,92,38],[780,0,0,58,32],[798,0,0,24,22],[850,0,0,23,22]]);
- loft(ink,[[783,0,0,48,35],[792,0,0,38,32]]);
+ loft(ink,[[790,0,0,35,33],[797,0,0,33,31]]);
  for(const s of [-1,1]){
-   line(red,4,[s*34,784,19],[s*45,745,43],[s*28,710,65],[0,684,56],[-s*14,666,51]);
-   line(ink,3,[s*29,784,23],[0,766,40],[-s*34,742,57]);
+   line(ink,2.8,[s*23,792,21],[0,759,54],[-s*28,741,63]);
  }
- ball(gold,0,766,42,10,10,5);ball(0x53c6ae,0,766,46,7,7,4);
+ ball(gold,0,759,54,9,9,4);ball(0x53c6ae,0,759,58,6,6,3);
  loft(red,[[603,0,0,68,54],[625,0,0,58,49],[674,0,0,56,47],[681,0,0,59,48]]);
  loft(ink,[[621,0,0,62,53],[666,0,0,59,50]]);
  for(const y of [640,646]) loft(gold,[[y,0,0,64,55],[y+4,0,0,64,55]]);
@@ -132,8 +130,6 @@ export function createHeroModel(){
    loft(red,[[582,s*44,-68,18,8],[612,s*42,-78,40,18],[653,s*52,-69,30,11,15*s],[663,s*56,-66,23,6,14*s]]);
    line(wine,6,[s*6,619,-92],[s*45,623,-94],[s*74,640,-84]);
    line(gold,2,[s*4,627,-94],[s*42,635,-94],[s*79,655,-78]);
-   line(red,5,[s*32,779,-35],[s*53,753,-47],[s*37,717,-54],[0,684,-53]);
-   line(gold,1.8,[s*50,748,-49],[s*32,718,-57],[0,692,-56]);
  }
  // Five-petal crest echoes the falling blossoms and the sash embroidery.
  for(let i=0;i<5;i++){
@@ -146,10 +142,6 @@ export function createHeroModel(){
  ball(0x53c6ae,0,619,-106,7,8,4);
  // Folded shoulder wrap, dark inner edge and a crossed sash at the small of the back.
  for(const s of [-1,1]){
-   line(ink,8,[s*42,786,-23],[s*72,756,-36],[s*51,724,-48],[s*12,683,-51]);
-   line(gold,2,[s*42,788,-31],[s*72,756,-44],[s*51,724,-56],[s*12,683,-59]);
-   line(red,4,[s*26,789,24],[s*46,759,41],[s*51,743,46],[s*30,711,62],[0,684,53]);
-   line(gold,1.6,[s*26,787,29],[s*44,754,45],[s*46,740,52],[s*26,711,65],[0,682,57]);
    loft(wine,[[557,s*104,-87,1,1],[604,s*75,-92,24,7,14*s],[637,s*55,-86,26,10,18*s],[654,s*24,-80,11,4]]);
    line(gold,2,[s*103,561,-89],[s*91,615,-99],[s*67,645,-98],[s*26,651,-86]);
  }
@@ -440,7 +432,11 @@ export function createHeroModel(){
  for(const s of [-1,1]){
    const side=s<0?'R':'L';
    const leg=part('thigh'+side,s*44,521);
-   leg.loft(skin,[[321,s*54,0,26,29],[450,s*48,0,42,50],[512,s*44,0,44,51]]);
+   const thigh=new T.BufferGeometry();
+   const coords=base.thigh.map((v,i)=>v*(i%3===0?s:1)/100);
+   thigh.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+   thigh.setIndex(s>0?base.legFaces:base.legFaces.slice().reverse());
+   leg.add(thigh,skin);
    leg.loft(ink,[[320,s*54,0,28,30],[425,s*49,0,41,49,0,-14]]);
    leg.loft(gold,[[421,s*49,0,42,50,0,-14],[429,s*49,0,42,50,0,-14]]);
    leg.finish();
@@ -467,16 +463,10 @@ export function createHeroModel(){
    tail.finish();
    drape(tail.g,s,476,48);
    const arm=part('arm'+side,s*87,755,0,body.g);
-   arm.loft(skin,[[711,s*107,0,26,26],[735,s*94,0,30,31],[754,s*81,0,30,28],
-     [766,s*75,0,23,23],[772,s*69,0,9,12]]);
-   // Braided shoulder seam bridges the arm and the collar.
-   arm.line(ink,4,[s*88,738,33],[s*78,766,24],[s*75,772,0],[s*78,766,-24],[s*88,738,-33]);
-   arm.line(gold,1.7,[s*91,738,33],[s*82,766,25],[s*79,773,0],[s*82,766,-25],[s*91,738,-33]);
-   arm.loft(skin,[[615,s*151,18,20,21],[744,s*87,0,28,30]]);
    // A single flared shoulder plate, open at the inner arm.
    arm.loft(blue,[[603,s*151,16,38,39],[652,s*139,7,39,40],[708,s*109,0,26,32]]);
-   arm.loft(wine,[[687,s*112,0,44,44,-12*s],[701,s*109,0,36,37,-7*s],[739,s*100,0,31,32,11*s]]);
-   for(const [h,x,w,tilt] of [[687,112,44,-12],[737,100,32,11]])
+   arm.loft(wine,[[687,s*112,0,44,44,-12*s],[701,s*109,0,39,40,-7*s],[739,s*98,0,36,37,11*s]]);
+   for(const [h,x,w,tilt] of [[687,112,44,-12],[737,98,37,11]])
      arm.loft(gold,[[h,s*x,0,w+1,w+1,tilt*s],[h+3,s*x,0,w+1,w+1,tilt*s]]);
    for(let j=0;j<5;j++){
      const a=j*2*Math.PI/5;
@@ -613,8 +603,66 @@ export function createHeroModel(){
      for(let i=0;i<attr.array.length;i++) attr.array[i]*=.88;
    }
  }
+ const torso=makeTorso(root,joints);
  return {root,joints,express,dispose(){
+   torso.skeleton.dispose();
+   torso.material.dispose();
    root.traverse(obj=>obj.geometry?.dispose());
    material.dispose();
  }};
+}
+
+// The bind pose is in design units. The body and both upper arms share the
+// shoulder vertices, so arm rotation deforms the shoulder instead of opening it.
+function makeTorso(root,joints){
+ const geometry=new T.BufferGeometry(), positions=[], indices=[], weights=[];
+ for(let i=0;i<base.torso.length;i+=4){
+   const x=base.torso[i]/100, weight=base.torso[i+3]/100;
+   positions.push(x,base.torso[i+1]/100,base.torso[i+2]/100);
+   indices.push(0,x<0?1:2,0,0);
+   weights.push(1-weight,weight,0,0);
+ }
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
+ geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+ geometry.setIndex(base.triangles);
+ geometry.computeVertexNormals();
+ const cloth=new T.MeshLambertMaterial({side:T.DoubleSide});
+ cloth.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 garment;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\n garment=position;');
+   shader.fragmentShader='varying vec3 garment;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     vec3 p=garment;
+     float x=abs(p.x);
+     float edge=p.z>0.?min(p.y-704.-1.73*x,26.-x):min(p.y-795.+.24*x,26.-x);
+     float shoulder=55.-x-.36*(p.y-748.);
+     float seam=min(-edge,max(shoulder,751.-p.y-.42*x));
+     float width=clamp(fwidth(seam),.8,4.);
+     vec3 skinTint=vec3(1.,.67,.54);
+     vec3 indigo=vec3(.047,.029,.238);
+     vec3 red=vec3(.69,.026,.061);
+     float fold=sin(p.y*.18+.14*p.x+1.4*sin(p.x*.05));
+     vec3 textile=indigo*(.95+.14*fold);
+     textile=mix(red,textile,smoothstep(5.-width,5.+width,seam));
+     textile=mix(vec3(.036,.014,.026),textile,smoothstep(1.,3.,seam));
+     // Continuous cross-over lapel below the neckline.
+     if(p.z>0. && p.y<705. && x<49.){
+       float line=abs(p.x*.81+(p.y-703.)*.605);
+       textile=mix(textile,red,1.-smoothstep(2.,2.+width,line));
+     }
+     float cover=smoothstep(-width,width,seam);
+     cover=max(cover,1.-smoothstep(704.,710.,p.y));
+     diffuseColor.rgb=mix(skinTint,textile,cover);
+   `).replace('#include <opaque_fragment>',`
+     outgoingLight=mix(outgoingLight,diffuseColor.rgb,.32);
+     outgoingLight*=mix(vec3(.78,.72,.86),vec3(1.03),smoothstep(.05,.22,dot(normal,vec3(-.48,.64,.60))));
+     #include <opaque_fragment>`);
+ };
+ const panel=new T.SkinnedMesh(geometry,cloth);
+ panel.name='torso';
+ panel.frustumCulled=false;
+ root.add(panel);
+ root.updateMatrixWorld(true);
+ panel.bind(new T.Skeleton([joints.body,joints.armR,joints.armL]));
+ return panel;
 }

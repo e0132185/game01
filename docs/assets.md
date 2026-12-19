@@ -22,3 +22,9 @@
 | ライブラリ | バージョン | 配信元 | ライセンス |
 | --- | --- | --- | --- |
 | three.js | r187 (0.187.0) | cdn.jsdelivr.net/npm/three@0.187.0/ | MIT |
+
+## 主人公の人体素体（試作 #93）
+
+- MakeHuman hm08 [base.obj](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) と [caucasian-female-young.target](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targets/macrodetails/caucasian-female-young.target)。各ファイル先頭の明示的な CC0 宣言（2020年9月）を確認。[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。改変・ゲーム利用・再配布可。MakeHumanのプログラムは含めない。
+- 原著作者としてファイルに記載された Data Collection AB、Joel Palmius、Jonas Hauquier（target の原著作者 Manuel Bastioni）。顔・髪・武器はこの素体に含めていない。
+- 両ファイルを同じフォルダに保存し、NumPy 2.3.5 のある環境で `python3 tools/hero/fit_base.py フォルダ`。SHA-256照合後、胴・肩・腿の部分を抽出し、既存の関節・服に合わせて整形。左右の肩の重みを追加して assets/hero/model/hm08.js に出力。元の2ファイルはゲームに不要。

@@ -10,7 +10,7 @@ patch = json.loads(Path(sys.argv[1]).read_text())
 output = Path(sys.argv[2]).resolve()
 hero = Path('assets/hero/model/hero.js')
 src = hero.read_bytes()
-if hashlib.sha256(src).hexdigest() != patch['sha']:
+if hashlib.sha256(src + hero.with_name("hm08.js").read_bytes()).hexdigest() != patch['sha']:
     raise ValueError('Model changed. Re-extract before editing.')
 if output.exists() or any(output.is_relative_to(Path(d).resolve()) for d in ('assets','src','data')):
     raise ValueError('Use a new directory outside game assets')
@@ -26,7 +26,7 @@ if src.count(anchor.encode()) != 1:
     raise ValueError('Model entry point changed')
 apply = '''
  for (const [name, edits] of Object.entries(EDITS)) {
-   const geometry = joints[name].children.find(o => o.isMesh).geometry;
+   const geometry = name === 'torso' ? torso.geometry : joints[name].children.find(o => o.isMesh).geometry;
    const a = geometry.attributes.position;
    for (const [i,x,y,z] of edits) {
      if (i >= a.count) throw Error('Vertex outside mesh: '+name);
