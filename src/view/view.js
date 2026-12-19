@@ -214,7 +214,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
       else { g.rotation.y = P.face; const a = P.combo === 0 ? 1.7 : -1.7; arm.rotation.set(0.2, a - 2 * a * ez, 0); }
     } else { g.rotation.y = P.face; arm.rotation.set(0.9 + (P.moving ? Math.sin(P.walk) * 0.12 : 0), -0.35, 0); }
     g.rotation.x = P.dash > 0 ? 0.35 : 0;
-    g.position.set(P.x, P.moving && P.swing <= 0 && P.dash <= 0 ? Math.abs(Math.sin(P.walk)) * 0.09 : 0, P.z);
+    g.position.set(P.x, !player.ownStride && P.moving && P.swing <= 0 && P.dash <= 0 ? Math.abs(Math.sin(P.walk)) * 0.09 : 0, P.z);
     g.visible = P.blink > 0 ? Math.floor(T * 20) % 2 === 0 : true;
     player.update?.(dt, P, cam);
   }
