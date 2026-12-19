@@ -65,6 +65,13 @@ export function createFx(scene) {
       add(t, 0.7, (f, k) => { const p = follow(), r = k * 7.5; t.position.set(p.x + Math.cos(a) * r, 1.2 + Math.sin(k * PI) * 1.5, p.z + Math.sin(a) * r); t.rotation.y = k * 12; t.material.opacity = 1 - k * k; });
     }
   }
+  // 斬り筋：敵の上を斜めに走る細い光。すぐ伸びて消える（#44）
+  function cut(x, z, face, cfg, color, h) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(cfg.cutLength, cfg.cutWidth), addM(color, { opacity: 1 }));
+    const grp = new THREE.Group(); grp.add(m); grp.position.set(x, h, z); grp.rotation.y = face + PI / 2;
+    m.rotation.z = (Math.random() < 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.4);
+    add(grp, cfg.cutLife, (f, k) => { m.scale.set(0.4 + k * 1.1, 1 - k * 0.7, 1); m.material.opacity = 1 - k * k; });
+  }
   function clear() { for (const f of list) scene.remove(f.obj); list.length = 0; }
-  return { add, update, shatter, ring, puff, slash, pillar, talismans, clear };
+  return { add, update, shatter, ring, puff, slash, pillar, talismans, cut, clear };
 }

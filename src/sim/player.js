@@ -40,7 +40,7 @@ function doHit(w) {
   const P = w.player, A = w.cfg.attack, rng = w.rng;
   const big = P.combo === 2;
   const R = big ? A.finisherRange : A.range, arc = big ? A.finisherArc : A.arc, mult = big ? A.finisherMult : 1;
-  let n = 0;
+  let n = 0, anyCrit = false;
   for (const e of w.enemies) {
     if (e.dead) continue;
     const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
@@ -49,12 +49,14 @@ function doHit(w) {
     const crit = rng.next() < A.critChance;
     const dmg = Math.round(P.atk * mult * rng.range(A.spread[0], A.spread[1]) * (crit ? A.critMult : 1));
     hurtEnemy(w, e, dmg, dx / (d || 1), dz / (d || 1), big ? A.finisherKnockback : A.knockback, crit);
-    n++;
+    n++; if (crit) anyCrit = true;
   }
   if (n) {
     P.sp = Math.min(100, P.sp + A.spGain * n);
-    w.hitStop = w.cfg.hitStop.hit;
-    emit(w, 'swingHit', { count: n });
+    // 当たった瞬間の止め：三段目と会心は長めに（爽快感、#44）
+    const H = w.cfg.hitStop;
+    w.hitStop = big ? (H.finisher ?? H.hit) : anyCrit ? (H.crit ?? H.hit) : H.hit;
+    emit(w, 'swingHit', { count: n, big, crit: anyCrit, face: P.face });
   }
 }
 
