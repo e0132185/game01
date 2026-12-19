@@ -18,4 +18,7 @@ test('背後への追従は角度の境界を最短で越え、後退中は旋�
   const yaw = followYaw(0, p, 0.01, cfg);
   assert.ok(yaw > 0 && yaw <= cfg.turnRate * 0.01);
   assert.equal(followYaw(0, { face: 0, moving: true }, 0.1, cfg), 0);
+  // 横へ走るとき（90°）は背後へ回り込む（#46）
+  const side = followYaw(0, { face: -Math.PI / 2, moving: true }, 0.1, cfg);
+  assert.ok(side > 0 && side <= cfg.turnRate * 0.1);
 });

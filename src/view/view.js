@@ -8,6 +8,7 @@ import { makeHero } from './hero.js';
 import { makeHeroModel } from './hero-model.js';
 import { makeHeroSprite } from './hero-sprite.js';
 import { createFx } from './fx.js';
+import { createGroundAlert } from './ground-alert.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import { makeProjectile, syncProjectile } from './projectile.js';
@@ -22,6 +23,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
+  const groundAlert = createGroundAlert(scene, fxCfg.warning); // 足元の危険矢印（#46）
   const hud = createHud(content, fxCfg.warning);
   // 主人公：段階 5 の比較。A＝手続き生成 3D（hero.js）、C＝2D スプライト（hero-sprite.js）。
   // 画面右上のボタンで切り替える（選んだ方は次回も使う）。?hero=c / ?hero=a でも指定できる。
@@ -256,6 +258,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);
     fx.update(dt * ts);
+    groundAlert(world, T);
     if (heroBtn) heroBtn.hidden = heroV0 || !world || world.phase !== 'play';
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
