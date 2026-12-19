@@ -22,3 +22,13 @@
 | ライブラリ | バージョン | 配信元 | ライセンス |
 | --- | --- | --- | --- |
 | three.js | r187 (0.187.0) | cdn.jsdelivr.net/npm/three@0.187.0/ | MIT |
+
+### #95 主人公の比較試験（2026-12-20 JST、Codex）
+
+[同じカメラでの比較](../assets/hero/evaluation-95/compare.jpg) ・ [背面の縮小比較](../assets/hero/evaluation-95/small.png)
+
+左から #94（b3f4118）、外部モデル、#94 に外部の顔と髪を仮合わせしたもの。上から顔、正面、背面。画像だけを記録し、ゲームには組み込んでいない。
+
+- 出典は H0541yomi 配布の [Pink Claw-Clip Girl v3.0](https://github.com/H0541yomi/pink-vtuber/tree/99d12dcd07437f2a8e864f9e1a21d9b4d47558b2)。out/pink_vtuber.vrm の Git blob は 1f0ca0ba9a9ad1a599a3fd6cccc0cd126c21184a。配布元は [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) を明記。ファイル内でも改変・再配布可、クレジット不要。過度の暴力・性的表現、政治・宗教、反社会的・差別的用途は VRM メタデータで不可。今回の用途は直立姿勢の比較のみ。
+- Chromium / SwiftShader、Three.js r187、正投影 520×580。全身は縦幅 2.26、顔は縦幅 0.68、角度 0.45 rad。外部モデルは倍率 1.25 で腕を下げた。右列は髪の彩度と材質も調整。MToon 専用描画、揺れ、表情制御なし。縮小版は静止画の縮小で、実機画面ではない。
+- 不採用。右列は顔周りの髪の流れが自然になる一方、高い結い髪と背中の金飾りが見えなくなる。肩と袖の形も変わらない。丸ごとの転用には衣装と髪の再制作が必要。戦闘時の動きや端末負荷は未確認。
