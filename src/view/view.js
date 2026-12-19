@@ -9,6 +9,7 @@ import { makeHeroModel } from './hero-model.js';
 import { makeHeroSprite } from './hero-sprite.js';
 import { createFx } from './fx.js';
 import { createGroundAlert } from './ground-alert.js';
+import { createShowcase } from './showcase.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import { makeProjectile, syncProjectile } from './projectile.js';
@@ -24,6 +25,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
   const groundAlert = createGroundAlert(scene, fxCfg.warning); // 足元の危険矢印（#46）
+  const showcase = createShowcase(cam); // キャラを見せるカメラ演出（#54）
   const hud = createHud(content, fxCfg.warning);
   // 主人公：段階 5 の比較。A＝手続き生成 3D（hero.js）、C＝2D スプライト（hero-sprite.js）。
   // 画面右上のボタンで切り替える（選んだ方は次回も使う）。?hero=c / ?hero=a でも指定できる。
@@ -93,7 +95,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   }
 
   function reset(w) {
-    rig.reset(); player.reset?.();
+    rig.reset(); player.reset?.(); showcase.stop();
     for (const id of [...meshes.keys()]) removeEnemy(id);
     for (const m of projs.values()) removeProjectile(m); projs.clear();
     fx.clear(); hud.reset(); shake = 0; world = w;
@@ -105,7 +107,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     for (const ev of events) {
       switch (ev.type) {
         case 'waveStart': hud.banner(content.waves[ev.index].name, 2.2); hud.waveLabel(ev.index); break;
-        case 'waveClear': hud.banner(content.text.waveClear, 1.6); fx.pillar(ev.x, ev.z, 0x9fffc0, 0.8, 0.8); break;
+        case 'waveClear': hud.banner(content.text.waveClear, 1.6); fx.pillar(ev.x, ev.z, 0x9fffc0, 0.8, 0.8); showcase.play('pose'); player.act?.('pose'); break;
         case 'enemySpawn':
           addEnemy(ev.id, ev.kind, ev.x, ev.z);
           fx.puff(ev.x, ev.z, ev.kind === 'boss' ? 5 : 1.6, 0xb070ff);
@@ -138,9 +140,10 @@ export function createView(stage, fxCfg, combatCfg, content) {
           hud.banner(content.text.levelUp + ev.lv, 1.5, 'gold'); fx.pillar(ev.x, ev.z, 0xf0c060, 0.9, 0.9);
           sfx(660, 0.15, 'triangle', 0.06, 1.5); setTimeout(() => sfx(990, 0.25, 'triangle', 0.06, 1.3), 130);
           break;
-        case 'playerHurt': addShake(S.hurt); hud.hurtFlash(); hud.pop(ev.x, ev.z, 2.4, '-' + ev.dmg, 'hurt'); sfx(120, 0.25, 'sawtooth', 0.07, 0.4); break;
+        case 'playerHurt': player.act?.('hurt'); addShake(S.hurt); hud.hurtFlash(); hud.pop(ev.x, ev.z, 2.4, '-' + ev.dmg, 'hurt'); sfx(120, 0.25, 'sawtooth', 0.07, 0.4); break;
         case 'dodge': fx.ring(ev.x, ev.z, 0.3, 1.6, 0xbcd6ff, 0.35); sfx(900, 0.12, 'sine', 0.03, 0.4); break;
         case 'special':
+          showcase.play('special'); player.act?.('special');
           addShake(S.special);
           fx.ring(ev.x, ev.z, 0.5, 8.5, 0xffe9a8, 0.7); fx.ring(ev.x, ev.z, 0.5, 6, 0xff9ad0, 0.55, 0.3); fx.pillar(ev.x, ev.z, 0xffe9a8, 1.6, 0.7);
           fx.talismans(() => ({ x: P.x, z: P.z }));
@@ -185,7 +188,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
           break;
         case 'projGone': { const m = projs.get(ev.id); if (m) { removeProjectile(m); projs.delete(ev.id); } break; }
         case 'gameOver': hud.showEnd(false, w); break;
-        case 'win': setTimeout(() => hud.showEnd(true, w), fxCfg.winDelayMs); break;
+        case 'win': showcase.play('win'); player.act?.('win'); setTimeout(() => hud.showEnd(true, w), fxCfg.winDelayMs); break;
       }
     }
   }
@@ -262,6 +265,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
     if (heroBtn) heroBtn.hidden = heroV0 || !world || world.phase !== 'play';
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
+      if (world.player.moving) showcase.release(); // 動いたら寄りカメラをすぐ戻し、操作の向きと画面をそろえる
+      showcase.apply(dt, world.player, world.player.face);
       hideObstructions(world.player);
       syncPlayer(dt);
       syncEnemies();
