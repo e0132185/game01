@@ -276,7 +276,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
 
   // 毎フレーム呼ぶ。dt は実時間。
   function frame(dt) {
-    T += dt; autoRes(dt);
+    T += dt; autoRes();
     const ts = world ? world.timeScale : 1;
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);

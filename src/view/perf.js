@@ -1,9 +1,11 @@
 // 描画の重さに合わせて解像度を自動で上下させる（最適化）。iPhone で重いときは画素数を減らしてなめらかさを優先する。
 // 2秒ごとの平均で判断し、遅ければ 0.15 ずつ下げ（下限 minRatio）、十分速ければ少しずつ戻す（上限は設定値）。
 export function createAutoResolution(renderer, maxRatio, { minRatio = 0.75, low = 45, high = 57, window = 2 } = {}) {
-  let ratio = renderer.getPixelRatio(), t = 0, n = 0, good = 0;
+  let ratio = renderer.getPixelRatio(), t = 0, n = 0, good = 0, last = 0;
   const set = r => { ratio = r; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); };
-  return function tick(dt) {
+  // 実時間で測る（sim 用に上限をかけた dt では重い瞬間を見逃すため、#85 レビュー）
+  return function tick() {
+    const now = performance.now() / 1000, dt = last ? now - last : 0; last = now;
     if (!(dt > 0) || dt > 0.5) return; // タブ切替などの飛びは無視
     t += dt; n++;
     if (t < window) return;
