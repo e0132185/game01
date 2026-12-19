@@ -37,9 +37,9 @@
     "fogFar": 78,
     "indicatorRadius": 0.26,
     "mode": "A",
-    "turnRate": 2.4,
+    "turnRate": 0.9,
     "backLimit": 2.3,
-    "moveFollow": 0.5,
+    "moveFollow": 0.35,
     "_layout": "[高さ, 距離, 下寄せ角(rad)]",
     "A": {
       "landscape": [
