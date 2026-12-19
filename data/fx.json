@@ -72,15 +72,15 @@
     "titleOrbit": 0.07
   },
   "shake": {
-    "swingHit": 0.2,
+    "swingHit": 0,
     "hurt": 0.28,
     "special": 0.5,
     "bossSpawn": 0.5,
     "bossStrike": 0.3,
     "slamImpact": 0.7,
     "bossDeath": 0.8,
-    "finisherHit": 0.42,
-    "kill": 0.12
+    "finisherHit": 0.15,
+    "kill": 0
   },
   "deflect": {
     "danger": "#ff254e",

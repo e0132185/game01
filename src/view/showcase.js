@@ -2,10 +2,11 @@
 // 通常のカメラ（camera.js）の位置・向きから重みでなめらかに寄せ、終わると元へ戻す。sim には触れない。
 
 export const SHOTS = {
+  // 回らない（orbit 0）：ユーザー感想「キャラの周りを回るのは目が回る」
   // dur：長さ（秒）、dist：主人公からの距離、h：カメラの高さ、look：見る高さ、side：正面から横への角度、orbit：回る速さ（rad/秒）
-  special: { dur: 0.85, dist: 3.4, h: 1.5, look: 1.25, side: 0.55, orbit: 0.9, inOut: [0.12, 0.25] },
-  pose:    { dur: 1.7,  dist: 3.0, h: 1.4, look: 1.2,  side: 0.45, orbit: 0.35, inOut: [0.3, 0.4] },
-  win:     { dur: Infinity, dist: 3.6, h: 1.6, look: 1.15, side: 0.3, orbit: 0.3, inOut: [0.6, 0] },
+  special: { dur: 0.85, dist: 3.4, h: 1.5, look: 1.25, side: 0.55, orbit: 0, inOut: [0.12, 0.25] },
+  pose:    { dur: 1.7,  dist: 3.0, h: 1.4, look: 1.2,  side: 0.45, orbit: 0, inOut: [0.3, 0.4] },
+  win:     { dur: Infinity, dist: 3.6, h: 1.6, look: 1.15, side: 0.3, orbit: 0, inOut: [0.6, 0] },
 };
 
 // 重み：入り・出をなめらかに（0〜1）
