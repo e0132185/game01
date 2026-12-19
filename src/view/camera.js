@@ -7,9 +7,11 @@ export function worldMove({ mx, mz }, yaw) {
 export function followYaw(yaw, player, dt, cfg) {
   const diff = player.face - Math.PI - yaw;
   const delta = Math.atan2(Math.sin(diff), Math.cos(diff));
-  // 後退（カメラへ向かって走る）ときだけ旋回しない。横へ走るときはゆっくり背後へ回り込む（#46「移動中にカメラが動かない」）
-  if (player.moving && Math.abs(delta) > cfg.backLimit) return yaw;
-  const limit = cfg.turnRate * dt, rate = player.moving ? cfg.follow * cfg.moveFollow : cfg.follow;
+  // 目が回らないよう（#48）、回るのは「走っているとき」だけ。斬撃・回避中は自動で敵へ向き直るので回さない。
+  // 立ち止まっているときも回さない。後退（カメラへ向かって走る）ときも回さない
+  if (!player.moving || player.swing > 0 || player.dash > 0) return yaw;
+  if (Math.abs(delta) > cfg.backLimit) return yaw;
+  const limit = cfg.turnRate * dt, rate = cfg.follow * cfg.moveFollow;
   return yaw + Math.max(-limit, Math.min(limit, delta * (1 - Math.exp(-rate * dt))));
 }
 
