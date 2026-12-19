@@ -32,6 +32,13 @@ export function makeHeroModel() {
   // 構え：腕は脇へ自然に下ろし、二刀の切っ先は後ろ下へ流す。腕に肘がないため、前へ伸ばす構えは不自然になる（#46・#56）
   const STANCE = { x: -0.08, z: 0.22, sx: 0.55, twist: 0 };
   const rest = () => ({ x: STANCE.x, y: 0, z: STANCE.z, sx: STANCE.sx });
+  // 立ち止まったときの構え（ユーザー感想「棒立ち」）：右足を前に腰を落とし、体を半身にして、
+  // 二刀の切っ先を胸の前で寄せる（逆手に見える持ち方は避ける）
+  const READY = {
+    R: { x: -0.5, y: 0.5, z: 0.05, sx: -1.75 }, L: { x: -0.4, y: -0.45, z: 0.05, sx: -1.55 }, twist: 0.2,
+    thighR: -0.3, shinR: 0.3, thighL: 0.2, shinL: 0.35, drop: 0.05,
+  };
+  let readyK = 0;
   const pose = { R: rest(), L: rest() };
   let twist = 0;
   // キャラを見せる動き（#54）：必殺技・決めポーズ・勝利・被弾ののけぞり・待機中のしぐさ
@@ -79,6 +86,7 @@ export function makeHeroModel() {
         : { L: { x: up, y: -y, z: 0, sx: 0 }, R: guard, twist: -y * 0.35, snap: true };
     }
     // 歩き・走り：腕は脚と逆に小さく振り、刀は構えたまま
+    if (!P.moving) return { R: { ...READY.R }, L: { ...READY.L }, twist: READY.twist };
     const run = P.moving ? 1 : 0, sw = run * Math.sin(P.walk) * 0.25;
     const st = { x: STANCE.x + 0.1 * run, z: STANCE.z, sx: STANCE.sx + 0.15 * run };
     return { R: { ...st, x: st.x + sw, y: 0 }, L: { ...st, x: st.x - sw, y: 0 }, twist: run * Math.sin(P.walk) * 0.12 };
@@ -126,9 +134,13 @@ export function makeHeroModel() {
     // 脚：腿は前後に、膝は後ろへ蹴り上げる側で深く曲げる。止まっているときは少し膝を緩めて重心を落とす
     const moving = P.moving && !P.dead && !dash, ph = P.walk, amp = moving ? 0.3 + 0.22 * Math.min(1, run) : 0;
     const legR = Math.sin(ph), legL = Math.sin(ph + PI);
-    J.thighR.rotation.x = -legR * amp - (moving ? 0 : 0.12); J.thighL.rotation.x = -legL * amp - (moving ? 0 : 0.05);
-    J.shinR.rotation.x = (moving ? Math.max(0, Math.cos(ph)) * amp * 1.2 : 0.2) + 0.05;
-    J.shinL.rotation.x = (moving ? Math.max(0, Math.cos(ph + PI)) * amp * 1.2 : 0.12) + 0.05;
+    // 立ち止まると構えの脚へなめらかに移る
+    readyK = ease(readyK, !moving && !P.dead && !dash && P.swing <= 0 ? 1 : 0, 8, dt);
+    const mix = (a, b) => a + (b - a) * readyK;
+    J.thighR.rotation.x = mix(-legR * amp, READY.thighR); J.thighL.rotation.x = mix(-legL * amp, READY.thighL);
+    J.shinR.rotation.x = mix(moving ? Math.max(0, Math.cos(ph)) * amp * 1.2 + 0.05 : 0.05, READY.shinR);
+    J.shinL.rotation.x = mix(moving ? Math.max(0, Math.cos(ph + PI)) * amp * 1.2 + 0.05 : 0.05, READY.shinL);
+    inner.position.y = P.dead ? inner.position.y : -READY.drop * readyK;
 
     // 袖：腕を上げても下へ垂れるよう打ち消し、腕の速さ・走り・旋回で遅れて翻る
     for (const s of ['R', 'L']) {
@@ -149,7 +161,7 @@ export function makeHeroModel() {
 
   // 再戦・リセット時：揺れもの・腕・脚を作った直後の姿勢へ戻す
   function reset() {
-    ready = false; t = 0; px = pz = pyaw = 0; prevArm = { R: 0, L: 0 };
+    ready = false; t = 0; px = pz = pyaw = 0; prevArm = { R: 0, L: 0 }; readyK = 0;
     inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0);
     model.express?.(0);
     const all = [sleeves.R.x, sleeves.R.z, sleeves.L.x, sleeves.L.z, sashes.R, sashes.L, tail.x, tail.z];
