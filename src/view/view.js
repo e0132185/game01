@@ -110,13 +110,24 @@ export function createView(stage, fxCfg, combatCfg, content) {
           if (ev.kind === 'boss') { hud.bossBar(true); addShake(S.bossSpawn); sfx(70, 1, 'sawtooth', 0.08, 0.5); }
           break;
         case 'swing': fx.slash(ev.x, ev.z, ev.face, ev.combo === 2); sfx(ev.combo === 2 ? 380 : 560, 0.1, 'triangle', 0.05, 0.45); break;
-        case 'swingHit': addShake(S.swingHit); sfx(170, 0.12, 'square', 0.06, 0.5); break;
-        case 'hit': hud.pop(ev.x, ev.z, ev.h * 0.85, ev.dmg, ev.crit ? 'crit' : ''); break;
+        case 'swingHit': {
+          const HF = fxCfg.hit;
+          addShake(ev.big ? S.finisherHit : S.swingHit);
+          sfx(...(ev.big ? HF.bigThudSound : HF.thudSound)); sfx(...HF.sliceSound);
+          break;
+        }
+        case 'hit': {
+          const HF = fxCfg.hit, col = ev.crit ? HF.crit : P.combo === 2 ? HF.finisher : HF.color;
+          hud.pop(ev.x, ev.z, ev.h * 0.85, ev.dmg, ev.crit ? 'crit' : '');
+          fx.shatter(ev.x, ev.z, HF, col);
+          fx.cut(ev.x, ev.z, P.face, HF, col, Math.min(HF.height + 0.2, ev.h * 0.45));
+          break;
+        }
         case 'enemyDie': {
           const m = meshes.get(ev.id);
           if (m) { if (m.bar) m.bar.g.visible = false; if (m.tele) { scene.remove(m.tele); m.tele = null; } }
           if (ev.kind === 'boss') { hud.bossBar(false); addShake(S.bossDeath); fx.pillar(ev.x, ev.z, 0xffe9a8, 3, 1.4); fx.ring(ev.x, ev.z, 1, 14, 0xff9ad0, 1.2); sfx(60, 1.2, 'sawtooth', 0.1, 0.3); }
-          else fx.ring(ev.x, ev.z, 0.3, 2.2, 0xff9ad0, 0.45);
+          else { fx.ring(ev.x, ev.z, 0.3, 2.2, 0xff9ad0, 0.45); fx.shatter(ev.x, ev.z, fxCfg.hit, fxCfg.hit.killBurst); addShake(S.kill); }
           break;
         }
         case 'enemyRemoved': removeEnemy(ev.id); break;
