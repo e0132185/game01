@@ -1,6 +1,6 @@
 # 主人公AのBlender制作環境
 
-[編集用ファイル](hero-A.blend) は PR #88 の 49531ed から作成。Blender 4.3.2 で動作確認。ゲームの読み込み対象外。
+[編集用ファイル](hero-A.blend) は Issue #91 の試作モデル から作成。Blender 4.3.2 で動作確認。ゲームの読み込み対象外。
 
 ![Blenderでの確認](preview.png)
 
