@@ -276,8 +276,12 @@ export function createHeroModel(){
    leg.finish();
    const shin=part('shin'+side,s*54,330,0,leg.g);
    const X=s*58;
-   shin.loft(ink,[[10,X,12,26,50],[44,X,5,24,35],[92,X,0,19,21],[330,X,0,25,28]]);
-   shin.ball(ink,X,19,27,26,18,46);
+   shin.loft(ink,[[53,X,2,22,26],[92,X,0,19,21],[330,X,0,25,28]]);
+   const ankle=part('ankle'+side,X,59,3,shin.g);
+   ankle.loft(ink,[[10,X,12,26,50],[44,X,5,24,35],[66,X,2,21,25]]);
+   ankle.ball(ink,X,19,27,26,18,46);
+   ankle.ball(ink,X,59,3,22,20,24);
+   ankle.finish();
    shin.loft(wine,[[74,X,0,26,29],[122,X,0,19,23],[240,X,0,32,35],[300,X,1,29,35],[338,X,0,38,41,0,-11]]);
    for(const [h,w,d] of [[74,27,30],[338,39,42]]) shin.loft(gold,[[h,X,0,w,d,0,h>300?-11:0],[h+4,X,0,w,d,0,h>300?-11:0]]);
    shin.line(gold,2,[X,80,29],[X,128,24],[X,260,36],[X,344,42]);
@@ -297,20 +301,25 @@ export function createHeroModel(){
    // Braided shoulder seam bridges the arm and the collar.
    arm.line(ink,4,[s*88,738,33],[s*78,766,24],[s*75,772,0],[s*78,766,-24],[s*88,738,-33]);
    arm.line(gold,1.7,[s*91,738,33],[s*82,766,25],[s*79,773,0],[s*82,766,-25],[s*91,738,-33]);
-   arm.loft(skin,[[514,s*206,55,14,16],[609,s*156,22,19,20],[744,s*87,0,28,30]]);
+   arm.loft(skin,[[615,s*151,18,20,21],[744,s*87,0,28,30]]);
    arm.loft(wine,[[696,s*110,0,39,42,10*s],[736,s*93,0,30,34,10*s]]);
    arm.loft(gold,[[695,s*110,0,40,43,10*s],[700,s*109,0,40,43,10*s]]);
-   arm.loft(blue,[[571,s*176,28,45,53,24*s],[645,s*137,8,34,38],[722,s*105,0,30,34]]);
-   arm.loft(gold,[[568,s*176,28,46,54,24*s],[573,s*176,28,46,54,24*s]]);
-   arm.loft(ink,[[506,s*210,55,17,19],[594,s*165,28,23,24]]);
-   arm.ball(ink,s*215,492,60,15,24,15,s*.3);
-   arm.loft(gold,[[508,s*210,55,18,20],[513,s*209,55,18,20]],12);
-   for(let f=0;f<4;f++){
-     arm.ball(skin,s*(219-f),474+f*8,71,13-f*.45,4.6,7,s*.12);
-   }
-   arm.ball(skin,s*207,495,75,6,11,6,-s*.53);
+   // Keep the shoulder pivot and sleeve bind pose. Overlap the two cuffs at the elbow.
+   arm.loft(blue,[[606,s*154,18,36,40],[645,s*137,8,34,38],[722,s*105,0,30,34]]);
    arm.finish();
-   const sleeve=part('sleeve'+side,s*156,620,0,arm.g);
+   const fore=part('foreArm'+side,s*151,620,16,arm.g);
+   fore.ball(blue,s*151,620,16,36,37,40);
+   fore.loft(blue,[[571,s*176,28,45,53,24*s],[620,s*151,16,36,40]]);
+   fore.loft(gold,[[568,s*176,28,46,54,24*s],[573,s*176,28,46,54,24*s]]);
+   fore.loft(ink,[[506,s*210,55,17,19],[594,s*165,28,23,24]]);
+   fore.ball(ink,s*215,492,60,15,24,15,s*.3);
+   fore.loft(gold,[[508,s*210,55,18,20],[513,s*209,55,18,20]],12);
+   for(let f=0;f<4;f++){
+     fore.ball(skin,s*(219-f),474+f*8,71,13-f*.45,4.6,7,s*.12);
+   }
+   fore.ball(skin,s*207,495,75,6,11,6,-s*.53);
+   fore.finish();
+   const sleeve=part('sleeve'+side,s*156,620,0,fore.g);
    // Drape: varying width, curved hem and alternating ridges, with a wine lining.
    const rows=[[182,188,-108,1,2],[252,196,-97,25,20],[322,189,-78,41,30],
      [392,171,-59,47,35],[472,154,-37,43,31],[566,152,-10,42,36],[644,140,0,26,26]];
@@ -342,7 +351,7 @@ export function createHeroModel(){
    }
    sleeve.loft(wine,rows.map(([y,x,z,w,t])=>[y+3,s*(x-w*.85),z,Math.max(1,w*.23),t*.65]),10);
    sleeve.finish();
-   const sword=part('sword'+side,s*218,486,63,arm.g);
+   const sword=part('sword'+side,s*218,486,63,fore.g);
    const p=(y,w,t,z=63)=>[y,s*218,z,w,t];
    sword.loft(ink,[p(424,9,9),p(544,9,9)],10);
    sword.loft(gold,[p(417,30,30),p(425,30,30)]);
