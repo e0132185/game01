@@ -20,6 +20,7 @@ export function addStageProps(scene, ARENA) {
     for (let k = 0; k < 40; k++) {
       const a = r() * Math.PI * 2, d = ARENA + 2.5 + r() * 6.5, x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (Math.abs(x) < 6 && z < 0) continue;
+      if (z > 0 && Math.abs(x) < ARENA * 0.9) continue; // 固定視点Aのカメラ側（+Z）には置かない：主人公を隠さないため（#80 レビュー）
       if (spots.some(p => Math.hypot(p[0] - x, p[1] - z) < 2.2)) continue;
       spots.push([x, z]); return [x, z];
     }
