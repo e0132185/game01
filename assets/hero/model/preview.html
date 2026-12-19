@@ -48,7 +48,10 @@ let active=false;
 document.querySelector('#pose').onclick=e=>{
   active=!active;
   const k=Number(active);
-  joints.armR.rotation.x=-1*k;
+  joints.armR.rotation.x=-.3*k;
+  joints.foreArmR.rotation.x=-.7*k;
+  joints.foreArmL.rotation.x=-.36*k;
+  joints.ankleL.rotation.x=-.4*k;
   joints.armL.rotation.x=-.35*k;
   joints.sleeveR.rotation.x=.85*k;
   joints.sleeveL.rotation.x=.28*k;
