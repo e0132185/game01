@@ -226,7 +226,12 @@ export function createView(stage, fxCfg, combatCfg, content) {
         if (m.fan.visible) m.fan.scale.setScalar((e.range + O.reachBonus) / m.scale);
       }
       if (m.ring) m.ring.visible = !e.dead && (e.tired > 0 || e.stun > 0);
-      if (m.play) m.play(clipFor(e.kind, e), e.state === 'strike' ? 2.2 : e.state === 'wind' ? 0.6 : 1);
+      // 打撃の命中（strike の始まり）をクリップの 55% に合わせ、振りかぶりは 0〜55%、打撃は 55〜100% で進める
+      const HIT = 0.55;
+      if (m.pose && !e.dead && e.state === 'wind') m.pose('Punch', HIT * Math.min(1, e.t / e.windup));
+      else if (m.pose && !e.dead && e.state === 'strike') m.pose('Punch', HIT + (1 - HIT) * Math.min(1, e.t / 0.3));
+      else if (m.pose && !e.dead && e.state === 'slam') m.pose('Punch', HIT * (e.slamK ?? 0));
+      else if (m.play) m.play(clipFor(e.kind, e));
       if (m.ghost) m.ghost.play(clipFor('wisp', e));
       if (e.dead) { g.scale.setScalar(Math.max(0.01, 1 - e.t / 0.5) * m.scale); g.position.set(e.x, e.y, e.z); continue; }
       for (const mt of m.mats) mt.emissive.setScalar(e.flash > 0 ? 0.7 : 0);
@@ -247,7 +252,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
         else if (e.state === 'strike') club = -1.4 + 3.2 * Math.min(1, e.t / 0.12);
         else if (e.state === 'slam') { club = 0.5 - 1.9 * e.slamK; if (m.teleFill) m.teleFill.material.opacity = 0.35 * e.slamK; }
         m.club.rotation.x = club;
-        g.position.set(e.x, m.gltf ? 0 : y, e.z);
+        g.position.set(e.x, m.gltf && e.state === 'chase' ? 0 : y, e.z); // モデルは歩きの上下だけ消し、ボスの跳び上がり（slam の e.y）は残す（#78 レビュー）
       }
       if (m.bar) {
         m.bar.g.position.set(e.x, e.h, e.z); m.bar.g.quaternion.copy(cam.quaternion);

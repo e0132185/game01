@@ -55,12 +55,18 @@ export function makeMonster(kind, scaleOfKind) {
   let cur = null;
   function play(name, speed = 1) {
     const a = actions[name] || actions.Idle || actions.Flying_Idle; if (!a) return;
-    a.timeScale = speed;
+    a.timeScale = speed; a.paused = false;
     if (a === cur) return;
     if (name === 'Death') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     a.reset().fadeIn(0.15).play();
     cur?.fadeOut(0.15); cur = a;
   }
+  // 攻撃は sim の進み具合（0〜1）でクリップの位置を決める。命中の瞬間と見た目の拳を合わせる（#78 レビュー）
+  function pose(name, k) {
+    const a = actions[name]; if (!a) return;
+    if (a !== cur) { a.reset().play(); a.setEffectiveWeight(1); cur?.stop(); cur = a; }
+    a.paused = true; a.time = Math.max(0, Math.min(1, k)) * a.getClip().duration;
+  }
   play(kind === 'wisp' ? 'Flying_Idle' : 'Idle');
-  return { g, body, mats, club: new THREE.Group(), scale: scaleOfKind, mixer, play, gltf: true };
+  return { g, body, mats, club: new THREE.Group(), scale: scaleOfKind, mixer, play, pose, gltf: true };
 }
