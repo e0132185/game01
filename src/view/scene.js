@@ -59,12 +59,26 @@ function buildShrine(scene, ARENA) {
     center.y = height;
     foreground.push({ group, center, radius });
   }
-  const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
   const g1 = new THREE.Mesh(new THREE.CircleGeometry(90, 48), M(0x1f2a1c)); g1.rotation.x = -PI / 2; scene.add(g1);
   const g2 = new THREE.Mesh(new THREE.CircleGeometry(ARENA + 1, 64), new THREE.MeshLambertMaterial({ map: courtyard(ARENA+1) })); g2.rotation.x = -PI / 2; g2.position.y = 0.01; scene.add(g2);
   const rope = new THREE.Mesh(new THREE.TorusGeometry(ARENA + 0.2, 0.1, 6, 120), M(0xdccb98)); rope.rotation.x = PI / 2; rope.position.y = 0.45; scene.add(rope);
-  for (let i = 0; i < 36; i++) { const a = i / 36 * PI * 2, s = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.5), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.position.set(Math.cos(a) * (ARENA + 0.2), 0.15, Math.sin(a) * (ARENA + 0.2)); s.rotation.y = -a + PI / 2; scene.add(s); }
-  for (let i = 0; i < 9; i++) add(box(2.4, 0.08, 1.7, 0x77706a), 0, 0.05, -ARENA - 1 - i * 2);
+  // 個別に退避する灯籠や桜は対象外。固定物だけを形ごとに一括描画する。
+  const papers = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.25, 0.5),
+    new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 36
+  );
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < papers.count; i++) {
+    const a = i / papers.count * PI * 2;
+    matrix.makeRotationY(-a + PI / 2);
+    matrix.setPosition(Math.cos(a) * (ARENA + 0.2), 0.15, Math.sin(a) * (ARENA + 0.2));
+    papers.setMatrixAt(i, matrix);
+  }
+  const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.08, 1.7), M(0x77706a), 9);
+  for (let i = 0; i < steps.count; i++) {
+    steps.setMatrixAt(i, matrix.makeTranslation(0, 0.05, -ARENA - 1 - i * 2));
+  }
+  scene.add(papers, steps);
   const torii = (z, s) => {
     const g = new THREE.Group(), red = 0xc8321e;
     for (const x of [-1.7, 1.7]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 4.3, 10), M(red)); p.position.set(x, 2.15, 0); g.add(p); }
