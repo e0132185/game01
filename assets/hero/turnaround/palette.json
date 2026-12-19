@@ -5,11 +5,13 @@
     "hairShadow": "#BC9097",
     "eyes": "#5979BB",
     "skin": "#FFCEB9",
-    "indigo": "#573365",
-    "obi": "#B72C40",
-    "trim": "#E44442",
-    "guards": "#513643",
-    "greaves": "#992D38",
-    "gold": "#E9B565"
+    "indigo": "#353181",
+    "obi": "#AD283C",
+    "trim": "#D63746",
+    "guards": "#45313A",
+    "greaves": "#A72839",
+    "gold": "#E9B565",
+    "jade": "#66ABA2",
+    "cord": "#312643"
   }
 }
