@@ -11,10 +11,6 @@ export function sector(angle) {
 export function createDirections(vector, warning) {
   const hud = document.getElementById('hud');
   const sound = createAlertSound(warning.sound);
-  const label = document.createElement('div');
-  label.className = 'danger-label';
-  label.hidden = true;
-  hud.appendChild(label);
   const slots = Array.from({ length: count }, () => {
     const el = document.createElement('div');
     el.hidden = true;
@@ -60,7 +56,6 @@ export function createDirections(vector, warning) {
     const ry = Math.max(r, innerHeight * 0.19);
     sound(world, slots);
     const edges = [];
-    let nearest;
     for (const slot of slots) {
       const { el, enemy, angle, priority } = slot;
       el.hidden = !enemy;
@@ -73,21 +68,13 @@ export function createDirections(vector, warning) {
       el.style.borderLeft = enemy.kind === 'wisp' ? '3px solid white' : '';
       if (danger) {
         el.style.setProperty('--upright', -angle + 'rad');
-        if (!nearest || slot.distance < nearest.distance) nearest = slot;
         const scale = 50 / Math.max(Math.abs(x), Math.abs(y));
         const pos = Math.round(50 + x * scale) + '% ' + Math.round(50 + y * scale) + '%';
         edges.push('radial-gradient(ellipse 36% 32% at ' + pos +
           ', #fff5ce 0%, #ff5024 7%, ' + warning.color + 'e6 19%, #e0003570 49%, transparent 100%)');
       }
     }
-    label.hidden = !nearest;
-    if (nearest) {
-      const x = Math.cos(nearest.angle), y = Math.sin(nearest.angle);
-      const side = x < -0.25 ? '左' : x > 0.25 ? '右' : '';
-      const direction = y > 0.25 ? side + '後方' : y < -0.25 ? side + '前方' : side;
-      const message = '！ ' + direction + (nearest.enemy.owner === 'enemy' ? 'から弾' : 'から攻撃');
-      if (label.textContent !== message) label.textContent = message;
-    }
+    // 文字の「！ 左後方から攻撃」は分かりにくいとの感想で廃止し、足元の矢印（ground-alert.js、#46）に置き換えた
     hud.style.backgroundImage = edges.join(',');
   };
 }
