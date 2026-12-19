@@ -1,6 +1,7 @@
 // 主人公の移動・攻撃・回避・必殺技・被弾・成長。
 import { clamp, angDiff, angLerp, PI } from './util.js';
 import { emit } from './world.js';
+import { lockTarget } from './lock.js';
 import { hurtEnemy } from './enemies.js';
 
 export function createPlayer(cfg) {
@@ -10,7 +11,7 @@ export function createPlayer(cfg) {
     hp: c.hp, maxHp: c.hp, atk: c.atk, lv: 1, xp: 0, next: c.xpFirst, sp: 0,
     swing: 0, swingDur: cfg.attack.swingDur, combo: 0, comboT: 0, hitDone: false, queued: false,
     dash: 0, dashVx: 0, dashVz: 0, dodgeCd: 0, inv: 0, blink: 0,
-    dead: false, deadT: 0, walk: 0, moving: false,
+    dead: false, deadT: 0, walk: 0, moving: false, lock: null,
   };
 }
 
@@ -26,8 +27,10 @@ function startSwing(w) {
   P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0;
   P.swingDur = P.combo === 2 ? A.finisherDur : A.swingDur;
   P.swing = P.swingDur; P.hitDone = false;
-  let best = null, bd = A.autoAimRange;
-  for (const e of w.enemies) {
+  // ロック中はその敵を狙う（#69）。いなければ従来どおり最寄りの敵へ自動照準
+  const locked = lockTarget(w);
+  let best = locked, bd = locked ? -1 : A.autoAimRange;
+  for (const e of locked ? [] : w.enemies) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - P.x, e.z - P.z);
     if (d < bd) { bd = d; best = e; }

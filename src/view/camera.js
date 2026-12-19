@@ -15,6 +15,14 @@ export function followYaw(yaw, player, dt, cfg) {
   return yaw + Math.max(-limit, Math.min(limit, delta * (1 - Math.exp(-rate * dt))));
 }
 
+// ロックオン中（#69）：背後視点のカメラは、主人公の後ろから狙った敵が見える向きへゆっくり回る。
+// 回る速さの上限は通常と同じ（目が回らないように）
+export function lockYaw(yaw, player, target, dt, cfg) {
+  const want = Math.atan2(target.x - player.x, target.z - player.z) - Math.PI;
+  const diff = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)), limit = cfg.turnRate * dt;
+  return yaw + Math.max(-limit, Math.min(limit, diff * (1 - Math.exp(-cfg.follow * cfg.moveFollow * dt))));
+}
+
 export function createCameraRig(cam, cfg) {
   let yaw = 0, mode = cfg.mode, distance = 0, height = 0;
   const toggle = document.getElementById('cameraMode');
@@ -36,7 +44,8 @@ export function createCameraRig(cam, cfg) {
   function update(world, dt, shake) {
     const p = world.player;
     toggle.hidden = world.phase !== 'play';
-    if (mode === 'B') yaw = followYaw(yaw, p, dt, cfg);
+    const lock = p.lock == null ? null : world.enemies.find(e => e.id === p.lock && !e.dead);
+    if (mode === 'B') yaw = lock ? lockYaw(yaw, p, lock, dt, cfg) : followYaw(yaw, p, dt, cfg);
     const portrait = innerWidth < innerHeight;
     const [h, d, lower] = cfg[mode][portrait ? 'portrait' : 'landscape'];
     const zoom = world.bossId ? cfg.bossZoom : 1;

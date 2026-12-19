@@ -66,6 +66,8 @@ h1,h2,.min{font-family:"Shippori Mincho B1",serif}
 #bS{right:calc(env(safe-area-inset-right) + 54px);bottom:calc(env(safe-area-inset-bottom) + 150px);width:64px;height:64px;background:rgba(120,100,60,.55)}
 #bA.reflect-now{border-color:white;background:#ffd055;color:#471724;text-shadow:none;box-shadow:0 0 0 4px #ffa426,0 0 25px #ffad18}
 #bA.reflect-now::before{content:"今！";position:absolute;top:-13px;left:50%;transform:translateX(-50%);padding:1px 9px;background:#471724;color:#ffe284;border:1px solid;border-radius:14px;font:bold 15px/1.3 sans-serif;white-space:nowrap;pointer-events:none}
+#bL{right:calc(env(safe-area-inset-right) + 140px);bottom:calc(env(safe-area-inset-bottom) + 112px);width:56px;height:56px;background:rgba(60,60,80,.6);font-size:22px!important}
+#bL.on{background:rgba(255,80,80,.85);box-shadow:0 0 14px #ff5050}
 #bS.ready{background:rgba(240,192,96,.9);box-shadow:0 0 18px var(--gold);color:#3a2400;text-shadow:none}
 #btns button:active{transform:scale(.93)}
 .bearing{position:fixed;left:0;top:0;pointer-events:none;filter:drop-shadow(0 1px 2px #170c22)}
@@ -82,11 +84,11 @@ h1,h2,.min{font-family:"Shippori Mincho B1",serif}
 </style>
 <div id="pad">
   <div id="joy"><div id="knob"></div></div>
-  <div id="btns"><button id="bA" aria-label="斬る">斬</button><button id="bD" aria-label="避ける">避</button><button id="bS" aria-label="祓い">祓</button></div>
+  <div id="btns"><button id="bA" aria-label="斬る">斬</button><button id="bD" aria-label="避ける">避</button><button id="bS" aria-label="祓い">祓</button><button id="bL" aria-label="狙う（ロックオン）">狙</button></div>
 </div>
 <button id="cameraMode" hidden></button>
 <button id="heroMode" hidden></button>
-<p id="keys">移動 WASD・矢印 ／ 斬 J・Space ／ 避 K・Shift ／ 祓 L・E</p>
+<p id="keys">移動 WASD・矢印 ／ 斬 J・Space ／ 避 K・Shift ／ 祓 L・E ／ 狙 Q</p>
 
 <style>
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(180deg,rgba(20,12,40,.35),rgba(20,12,40,.92) 75%)}

@@ -13,6 +13,7 @@ export function createInput({ onAction, onEnter }) {
     if (k === 'j' || k === ' ') onAction('attack');
     else if (k === 'k' || k === 'shift') onAction('dodge');
     else if (k === 'l' || k === 'e') onAction('special');
+    else if (k === 'q' || k === 'tab') { e.preventDefault(); onAction('lock'); }
     else if (k === 'enter') onEnter();
   });
   addEventListener('keyup', e => K.delete(e.key.toLowerCase()));
@@ -20,7 +21,7 @@ export function createInput({ onAction, onEnter }) {
   addEventListener('contextmenu', e => e.preventDefault());
 
   const joy = $('joy'), knob = $('knob');
-  const controls = [joy, $('bA'), $('bD'), $('bS')];
+  const controls = [joy, $('bA'), $('bD'), $('bS'), $('bL')].filter(Boolean);
   const stop = e => { if (e.cancelable) e.preventDefault(); };
   const playing = () => $('title').hidden && $('end').hidden;
   // iOS Safari: pointerdown/touch-action alone may not suppress double-tap zoom.
@@ -62,7 +63,7 @@ export function createInput({ onAction, onEnter }) {
   joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
   joy.addEventListener('lostpointercapture', jend);
   const btn = (id, a) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); onAction(a); });
-  btn('bA', 'attack'); btn('bD', 'dodge'); btn('bS', 'special');
+  btn('bA', 'attack'); btn('bD', 'dodge'); btn('bS', 'special'); if ($('bL')) btn('bL', 'lock');
 
   function move() {
     let mx = (K.has('d') || K.has('arrowright') ? 1 : 0) - (K.has('a') || K.has('arrowleft') ? 1 : 0) + jx;

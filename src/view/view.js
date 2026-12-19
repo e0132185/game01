@@ -10,6 +10,7 @@ import { makeHeroSprite } from './hero-sprite.js';
 import { createFx } from './fx.js';
 import { createGroundAlert } from './ground-alert.js';
 import { createShowcase } from './showcase.js';
+import { createLockMarker } from './lock-marker.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import { makeProjectile, syncProjectile } from './projectile.js';
@@ -26,6 +27,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const fx = createFx(scene);
   const groundAlert = createGroundAlert(scene, fxCfg.warning); // 足元の危険矢印（#46）
   const showcase = createShowcase(cam); // キャラを見せるカメラ演出（#54）
+  const lockMarker = createLockMarker(scene); // ロックオンの印（#69）
   const hud = createHud(content, fxCfg.warning);
   // 主人公：段階 5 の比較。A＝手続き生成 3D（hero.js）、C＝2D スプライト（hero-sprite.js）。
   // 画面右上のボタンで切り替える（選んだ方は次回も使う）。?hero=c / ?hero=a でも指定できる。
@@ -274,7 +276,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
     shake = Math.max(0, shake - dt * C.shakeDecay);
     sky.position.copy(cam.position);
     cam.updateMatrixWorld();
-    groundAlert(world, T, cam); // カメラ確定後に、画面内の相手だけを足元の矢印で示す（#68）
+    groundAlert(world, T, cam);
+    lockMarker(world, cam, T); // カメラ確定後に、画面内の相手だけを足元の矢印で示す（#68）
     hud.update(dt, world, cam, C.indicatorRadius);
     renderer.render(scene, cam);
     devHud?.frame(performance.now());

@@ -3,6 +3,7 @@
 import { makeRng } from './util.js';
 import { createPlayer, updatePlayer, attack, dodge, special } from './player.js';
 import { spawnEnemy, updateEnemies, updateProjectiles } from './enemies.js';
+import { toggleLock, updateLock } from './lock.js';
 
 export function createWorld(cfg, seed = 1) {
   const w = {
@@ -34,7 +35,7 @@ export function createWorld(cfg, seed = 1) {
 export const emit = (w, type, data) => w.events.push(Object.assign({ type }, data || {}));
 export function drainEvents(w) { const e = w.events; w.events = []; return e; }
 
-// 入力された行動（'attack' / 'dodge' / 'special'）を次の step で処理する
+// 入力された行動（'attack' / 'dodge' / 'special' / 'lock'）を次の step で処理する
 export const queueAction = (w, a) => w.actions.push(a);
 
 // input: { mx, mz }（-1〜1 の移動入力）。dt は実時間（固定刻み）。
@@ -51,10 +52,12 @@ export function step(w, input, dt) {
       if (a === 'attack') attack(w);
       else if (a === 'dodge') dodge(w, input);
       else if (a === 'special') special(w);
+      else if (a === 'lock') toggleLock(w);
     }
   }
   updatePlayer(w, input, sdt);
   updateEnemies(w, sdt);
+  updateLock(w);
   updateProjectiles(w, sdt);
   updateWave(w, sdt);
 }
