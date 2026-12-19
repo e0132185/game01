@@ -223,9 +223,49 @@ export function createHeroModel(){
  geo.morphTargetsRelative=true;
  geo.morphAttributes.position=[blink,focus];
  face.updateMorphTargets();
+ // Bend the fabric below the tie, independently of the joint animation.
+ // Two phase-shifted shapes give the hem a later response than the middle.
+ const fabrics=[];
+ function drape(group,side,length,reach){
+   const mesh=group.children[0], geometry=mesh.geometry;
+   const points=geometry.attributes.position;
+   const shapes=[0,Math.PI/2].map(phase=>{
+     const shape=new T.BufferAttribute(new Float32Array(points.count*3),3);
+     for(let i=0;i<points.count;i++){
+       const t=T.MathUtils.clamp(-points.getY(i)/length,0,1);
+       const bend=reach*t*t*Math.sin(phase-2.6*t);
+       shape.setXYZ(i,side*bend,.24*bend,-.55*bend);
+     }
+     return shape;
+   });
+   // Permanent outward sweep keeps the loose corners clear of the heels.
+   for(let i=0;i<points.count;i++){
+     const t=T.MathUtils.clamp(-points.getY(i)/length,0,1);
+     points.setX(i,points.getX(i)+side*reach*t*t);
+   }
+   geometry.computeVertexNormals();
+   geometry.morphTargetsRelative=true;
+   geometry.morphAttributes.position=shapes;
+   mesh.updateMorphTargets();
+   fabrics.push({weights:mesh.morphTargetInfluences,side,length});
+ }
+ let last=0, energy=0;
  // Absolute simulation time. Keep animations deterministic across pause and retry.
  function express(seconds,{dead=false,moving=false,swing=0,dash=0}={}){
    const attack=swing>0||dash>0, idle=!dead&&!moving&&!attack;
+   const dt=T.MathUtils.clamp(seconds-last,0,.1);
+   if(seconds<=0||seconds<last||dead) energy=0;
+   else {
+     const drive=attack?1:moving ? .74 : 0;
+     energy+=(drive-energy)*(1-Math.exp(-dt*(drive>energy?15:5)));
+   }
+   last=seconds;
+   for(const {weights,side,length} of fabrics){
+     const wave=seconds*7.4+side*1.2+(length-438)*.04;
+     const rest=dead||seconds===0?0:.12*Math.sin(seconds*2+side);
+     weights[0]=energy*Math.cos(wave)+rest;
+     weights[1]=energy*Math.sin(wave);
+   }
    const phase=seconds%7.3, d=Math.min(Math.abs(phase-2.4),Math.abs(phase-5.7));
    face.morphTargetInfluences[0]=dead?1:attack?0:T.MathUtils.smoothstep(.11-d,0,.09);
    face.morphTargetInfluences[1]=dead||attack?1:0;
@@ -295,6 +335,7 @@ export function createHeroModel(){
      tail.ball(gold,s*(150-h*.1)+8*Math.sin(a),h+8*Math.cos(a),-112+(h-250)*.15,4,5,2);
    }
    tail.finish();
+   drape(tail.g,s,476,48);
    const arm=part('arm'+side,s*87,755,0,body.g);
    arm.loft(skin,[[711,s*107,0,26,26],[735,s*94,0,30,31],[754,s*81,0,30,28],
      [766,s*75,0,23,23],[772,s*69,0,9,12]]);
@@ -330,7 +371,7 @@ export function createHeroModel(){
        const fold=Math.cos(5*a+j*.32), wave=.15*fold;
        const hem=j===1||j===2?u*22:0;
        pts.push(s*(x+w*u),y+hem,z+t*v*(1+wave));
-       const c=new T.Color(j===0?wine:k===8?red:j===1?0x693575:blue);
+       const c=new T.Color(j===0?red:k===8?red:j===1?0xa72b56:j===2?0x5639ac:blue);
        c.multiplyScalar(.8+.24*fold+.12*v);
        rgb.push(c.r,c.g,c.b);
        if(j){
@@ -351,12 +392,34 @@ export function createHeroModel(){
    }
    sleeve.loft(wine,rows.map(([y,x,z,w,t])=>[y+3,s*(x-w*.85),z,Math.max(1,w*.23),t*.65]),10);
    sleeve.finish();
+   drape(sleeve.g,s,438,64);
    const sword=part('sword'+side,s*218,486,63,fore.g);
    const p=(y,w,t,z=63)=>[y,s*218,z,w,t];
    sword.loft(ink,[p(424,9,9),p(544,9,9)],10);
-   sword.loft(gold,[p(417,30,30),p(425,30,30)]);
-   sword.loft(0x8797bb,[p(46,0,0,98),p(70,6,9,91),p(240,7,11,69),p(418,7,12)],6);
-   sword.loft(0xf1faff,[p(46,0,0,98),p(70,2,3,99),p(240,2,3,80),p(418,2,3,74)],5);
+   sword.loft(ink,[p(415,34,34),p(426,34,34)]);
+   sword.loft(gold,[p(418,36,36),p(423,36,36)]);
+   sword.loft(gold,[p(393,11,16),p(415,13,17)],8);
+   // A curved ridge and a pale cutting edge stay distinct against the slash effect.
+   // Keep the original tip and hilt anchors. Split the section at the ridge.
+   const blade=new T.BufferGeometry(), positions=[], colors=[], triangles=[];
+   const profile=[[-1,0,0x192046],[-.78,.68,0x303058],[0,1,0x647fb5],
+     [.16,.94,0xc0efff],[1,0,0xffffff],[.16,-.94,0xc0efff],
+     [0,-1,0x647fb5],[-.78,-.68,0x303058]];
+   for(let row=0;row<=12;row++){
+     const u=row/12, y=46+u*355, z=63+35*(1-u)**2;
+     const taper=Math.min(1,u*10);
+     for(const [k,[a,b,color]] of profile.entries()){
+       positions.push(s*218+b*9*taper,y,z+a*(14+5*u)*taper);
+       colors.push(...new T.Color(color).toArray());
+       if(row){
+         const i=row*8+k, j=row*8+(k+1)%8;
+         triangles.push(i-8,i,j-8,i,j,j-8);
+       }
+     }
+   }
+   blade.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+   blade.setIndex(triangles);
+   sword.add(blade,0x647fb5,colors);
    for(const y of [431,512,533]) sword.loft(gold,[p(y,10,10),p(y+5,10,10)],8);
    sword.g.rotation.z=s*.265;
    sword.finish();
