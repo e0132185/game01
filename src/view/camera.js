@@ -7,10 +7,10 @@ export function worldMove({ mx, mz }, yaw) {
 export function followYaw(yaw, player, dt, cfg) {
   const diff = player.face - Math.PI - yaw;
   const delta = Math.atan2(Math.sin(diff), Math.cos(diff));
-  // 横移動・後退でカメラが回り続けないよう、移動中の旋回は前進時に限定。
-  if (player.moving && Math.abs(delta) > cfg.steerLimit) return yaw;
-  const limit = cfg.turnRate * dt;
-  return yaw + Math.max(-limit, Math.min(limit, delta * (1 - Math.exp(-cfg.follow * dt))));
+  // 後退（カメラへ向かって走る）ときだけ旋回しない。横へ走るときはゆっくり背後へ回り込む（#46「移動中にカメラが動かない」）
+  if (player.moving && Math.abs(delta) > cfg.backLimit) return yaw;
+  const limit = cfg.turnRate * dt, rate = player.moving ? cfg.follow * cfg.moveFollow : cfg.follow;
+  return yaw + Math.max(-limit, Math.min(limit, delta * (1 - Math.exp(-rate * dt))));
 }
 
 export function createCameraRig(cam, cfg) {
