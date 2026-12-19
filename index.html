@@ -175,9 +175,16 @@ body:has(#title:not([hidden])) :is(#hud,#pad,#keys){visibility:hidden}
   <button id="keepPortrait" type="button">このまま遊ぶ</button>
 </aside>
 <script>
-  document.getElementById('keepPortrait').addEventListener('click', () => {
-    document.getElementById('orientationTip').hidden = true;
-  });
+  // 「横向きにしてください」は一度だけ：「このまま遊ぶ」を押すか、一度でも横向きにしたら、次からは出さない（#50）
+  (() => {
+    const tip = document.getElementById('orientationTip'), KEY = 'game01.orientationTipDone';
+    const done = () => { tip.hidden = true; try { localStorage.setItem(KEY, '1'); } catch { /* 保存できなくても今回は消える */ } };
+    try { if (localStorage.getItem(KEY)) tip.hidden = true; } catch { /* 読めなければ表示する */ }
+    document.getElementById('keepPortrait').addEventListener('click', done);
+    const land = matchMedia('(orientation: landscape)');
+    if (land.matches) done();
+    land.addEventListener?.('change', e => { if (e.matches) done(); });
+  })();
 </script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
