@@ -18,18 +18,23 @@ export function shotWeight(shot, t) {
 }
 
 export function createShowcase(cam) {
-  let cur = null, t = 0;
+  let cur = null, t = 0, rel = -1, relW = 0, lastW = 0;
+  const RELEASE = 0.18; // 動き出したら、この秒数で通常のカメラへ戻す（操作の向きとカメラをずらさない）
   // three を直接読まず、カメラの Vector3 を複製して使う（node のテストから読めるように）
   const v = () => cam.position.clone(), fwd = v(), base = v(), look0 = v(), pos = v(), look = v();
   return {
-    play(kind) { if (SHOTS[kind] && !(cur === SHOTS.win && kind !== 'win')) { cur = SHOTS[kind]; t = 0; } },
-    stop() { cur = null; },
+    play(kind) { if (SHOTS[kind] && !(cur === SHOTS.win && kind !== 'win')) { cur = SHOTS[kind]; t = 0; rel = -1; } },
+    stop() { cur = null; rel = -1; },
+    // 移動の入力が来たら呼ぶ。勝利以外の演出を素早く終わらせる
+    release() { if (cur && cur !== SHOTS.win && rel < 0) { rel = 0; relW = lastW; } },
     active() { return !!cur; },
     // 通常のカメラを置いたあとに呼ぶ。face は主人公の向き
     apply(dt, p, face) {
       if (!cur) return;
       t += dt;
-      const w = shotWeight(cur, t);
+      let w = shotWeight(cur, t);
+      if (rel >= 0) { rel += dt; w = Math.min(w, relW * Math.max(0, 1 - rel / RELEASE)); if (rel >= RELEASE) { cur = null; rel = -1; lastW = 0; return; } }
+      lastW = w;
       if (t > cur.dur) { cur = null; return; }
       if (w <= 0) return;
       cam.getWorldDirection(fwd);

@@ -265,6 +265,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     if (heroBtn) heroBtn.hidden = heroV0 || !world || world.phase !== 'play';
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
+      if (world.player.moving) showcase.release(); // 動いたら寄りカメラをすぐ戻し、操作の向きと画面をそろえる
       showcase.apply(dt, world.player, world.player.face);
       hideObstructions(world.player);
       syncPlayer(dt);
