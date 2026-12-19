@@ -29,8 +29,8 @@ export function makeHeroModel() {
   const arm = new THREE.Group(); // view.js の受け口（見た目には使わない）
 
   // 腕の姿勢（x：負で前へ上がる、y：振りの向き、z：体へ寄せる、sx：刀の前への傾き）
-  // 構え：腕を体の脇へ寄せ、二刀の切っ先を前下へ向ける（#46「基本姿勢が不自然」）
-  const STANCE = { x: -0.45, z: 0.32, sx: -0.55, twist: 0 };
+  // 構え：腕は脇へ自然に下ろし、二刀の切っ先は後ろ下へ流す。腕に肘がないため、前へ伸ばす構えは不自然になる（#46・#56）
+  const STANCE = { x: -0.08, z: 0.22, sx: 0.55, twist: 0 };
   const rest = () => ({ x: STANCE.x, y: 0, z: STANCE.z, sx: STANCE.sx });
   const pose = { R: rest(), L: rest() };
   let twist = 0;
