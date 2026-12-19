@@ -4,6 +4,7 @@ import { winding } from './threat.js';
 import { createCameraRig } from './camera.js';
 import { createScene, addM } from './scene.js';
 import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
+import { preloadMonsters, makeMonster, clipFor } from './monster-models.js';
 import { makeHero } from './hero.js';
 import { makeHeroModel } from './hero-model.js';
 import { makeHeroSprite } from './hero-sprite.js';
@@ -22,6 +23,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createView(stage, fxCfg, combatCfg, content) {
   const { renderer, scene, cam, petals, sky, hideObstructions } = createScene(stage, fxCfg, combatCfg.arena);
+  preloadMonsters(); // 敵の CC0 モデル（#71）。読み込み前に出た敵は従来の見た目のまま
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
@@ -73,7 +75,12 @@ export function createView(stage, fxCfg, combatCfg, content) {
     fan.add(part);
   }
   function addEnemy(id, kind, x, z) {
-    const m = kind === 'wisp' ? makeWisp(ring.clone()) : makeOni(kind);
+    const KS = { red: 1, blue: 1.15, boss: 2.3 };
+    const m = kind === 'wisp' ? makeWisp(ring.clone()) : makeMonster(kind, KS[kind] ?? 1) || makeOni(kind);
+    if (kind === 'wisp') { // 人魂：光の玉の中身を幽霊のモデルに。予兆の色（光輪・尾）はそのまま残す
+      const ghost = makeMonster('wisp', 1);
+      if (ghost) { m.inner.children[0].visible = false; ghost.g.position.y = -0.55; m.inner.add(ghost.g); m.ghost = ghost; }
+    }
     if (kind !== 'wisp') {
       m.fan = fan.clone();
       m.fan.visible = false;
@@ -219,6 +226,13 @@ export function createView(stage, fxCfg, combatCfg, content) {
         if (m.fan.visible) m.fan.scale.setScalar((e.range + O.reachBonus) / m.scale);
       }
       if (m.ring) m.ring.visible = !e.dead && (e.tired > 0 || e.stun > 0);
+      // 打撃の命中（strike の始まり）をクリップの 55% に合わせ、振りかぶりは 0〜55%、打撃は 55〜100% で進める
+      const HIT = 0.55;
+      if (m.pose && !e.dead && e.state === 'wind') m.pose('Punch', HIT * Math.min(1, e.t / e.windup));
+      else if (m.pose && !e.dead && e.state === 'strike') m.pose('Punch', HIT + (1 - HIT) * Math.min(1, e.t / 0.3));
+      else if (m.pose && !e.dead && e.state === 'slam') m.pose('Punch', HIT * (e.slamK ?? 0));
+      else if (m.play) m.play(clipFor(e.kind, e));
+      if (m.ghost) m.ghost.play(clipFor('wisp', e));
       if (e.dead) { g.scale.setScalar(Math.max(0.01, 1 - e.t / 0.5) * m.scale); g.position.set(e.x, e.y, e.z); continue; }
       for (const mt of m.mats) mt.emissive.setScalar(e.flash > 0 ? 0.7 : 0);
       g.rotation.y = e.rot;
@@ -238,7 +252,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
         else if (e.state === 'strike') club = -1.4 + 3.2 * Math.min(1, e.t / 0.12);
         else if (e.state === 'slam') { club = 0.5 - 1.9 * e.slamK; if (m.teleFill) m.teleFill.material.opacity = 0.35 * e.slamK; }
         m.club.rotation.x = club;
-        g.position.set(e.x, y, e.z);
+        g.position.set(e.x, m.gltf && e.state === 'chase' ? 0 : y, e.z); // モデルは歩きの上下だけ消し、ボスの跳び上がり（slam の e.y）は残す（#78 レビュー）
       }
       if (m.bar) {
         m.bar.g.position.set(e.x, e.h, e.z); m.bar.g.quaternion.copy(cam.quaternion);
@@ -263,6 +277,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);
     fx.update(dt * ts);
+    for (const m of meshes.values()) { m.mixer?.update(dt * ts); m.ghost?.mixer.update(dt * ts); }
     if (heroBtn) heroBtn.hidden = heroV0 || !world || world.phase !== 'play';
     if (world) {
       rig.update(world, dt, shake * C.shakeAmp);
