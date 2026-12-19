@@ -15,6 +15,8 @@ function spring(k = 60, d = 9) {
   return { a: 0, v: 0, step(target, dt) { this.v += ((target - this.a) * k - this.v * d) * dt; this.a += this.v * dt; return this.a; } };
 }
 
+export const DEAD_TAIL = -1.4; // 仰向けのとき、髪を頭の上側へ逃がして地面に埋めない
+export const FALL_LIFT = 0.24; // 仰向けのとき、背中・髪の厚み分だけ持ち上げる
 export const HERO_MODEL_SCALE = 0.9; // 髪込み約 2 → 既存の主人公と同じ約 1.8 に合わせる
 
 export function makeHeroModel() {
@@ -47,7 +49,15 @@ export function makeHeroModel() {
     return { R: { x: -0.35 + sw, y: -0.15 }, L: { x: -0.35 - sw, y: 0.15 } };
   }
 
+  // 倒れ：view.js は g（影を含む）を傾けない（ownFall）。モデルだけを向きに対して後ろへ倒し、
+  // 背中・髪の厚みで地面に埋まらないよう少し持ち上げる。影は地面に残る
+  function fall(P) {
+    const a = P.dead ? Math.min(PI / 2, P.deadT * 3) : 0, k = a / (PI / 2);
+    inner.rotation.x = -a; inner.position.y = k * FALL_LIFT;
+  }
+
   function update(dt, P) {
+    fall(P);
     if (!dt) return; t += dt;
     const vx = ready ? (P.x - px) / dt : 0, vz = ready ? (P.z - pz) / dt : 0;
     let dyaw = g.rotation.y - pyaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
@@ -81,21 +91,22 @@ export function makeHeroModel() {
     // 帯の垂れ：腰から後ろへ流れる。脚の前へは出さない（貫通を避ける）
     for (const s of ['R', 'L']) {
       const v = sashes[s].step(0.05 + Math.max(0, fwd) * 0.05 + dash * 0.4 + Math.abs(yawRate) * 0.02 + Math.sin(t * 2.2 + (s === 'R' ? 0 : 1.3)) * 0.04, dt);
-      J['sash' + s].rotation.x = clamp(v, 0, 0.9);
+      J['sash' + s].rotation.x = P.dead ? 0 : clamp(v, 0, 0.9);
     }
     // 髪：走ると後ろへなびき、旋回と横移動で左右に振れる
-    J.ponytail.rotation.x = tail.x.step(Math.max(0, fwd) * 0.06 + dash * 0.35 + swing * 0.15 + Math.sin(t * 1.9) * 0.03, dt);
+    J.ponytail.rotation.x = tail.x.step(P.dead ? DEAD_TAIL : Math.max(0, fwd) * 0.06 + dash * 0.35 + swing * 0.15 + Math.sin(t * 1.9) * 0.03, dt);
     J.ponytail.rotation.z = tail.z.step(clamp(-yawRate * 0.04 - side * 0.04, -0.6, 0.6), dt);
   }
 
   // 再戦・リセット時：揺れもの・腕・脚を作った直後の姿勢へ戻す
   function reset() {
     ready = false; t = 0; px = pz = pyaw = 0; prevArm = { R: 0, L: 0 };
+    inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0);
     const all = [sleeves.R.x, sleeves.R.z, sleeves.L.x, sleeves.L.z, sashes.R, sashes.L, tail.x, tail.z];
     for (const sp of all) { sp.a = 0; sp.v = 0; }
     pose.R = { x: -0.25, y: 0 }; pose.L = { x: -0.25, y: 0 };
     for (const n of ['body', 'head', 'ponytail', 'thighR', 'thighL', 'shinR', 'shinL', 'sashR', 'sashL', 'armR', 'armL', 'sleeveR', 'sleeveL']) J[n].rotation.set(0, 0, 0);
     J.swordR.rotation.set(0, 0, swordRest.R); J.swordL.rotation.set(0, 0, swordRest.L);
   }
-  return { g, arm, update, reset, joints: J };
+  return { g, arm, update, reset, joints: J, ownFall: true };
 }

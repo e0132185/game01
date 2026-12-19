@@ -180,7 +180,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   function syncPlayer(dt) {
     const P = world.player, g = player.g, arm = player.arm;
     // 倒れ：3D は体を倒す。スプライトは down のコマに任せる（傾けない）
-    if (P.dead) { g.rotation.x = player.sprite ? 0 : -Math.min(PI / 2, P.deadT * 3); g.position.set(P.x, 0, P.z); g.visible = true; player.update?.(dt, P, cam); return; }
+    if (P.dead) { g.rotation.x = player.sprite || player.ownFall ? 0 : -Math.min(PI / 2, P.deadT * 3); g.position.set(P.x, 0, P.z); g.visible = true; player.update?.(dt, P, cam); return; }
     if (P.swing > 0) {
       const k = clamp(1 - P.swing / P.swingDur, 0, 1), ez = 1 - (1 - k) ** 3;
       if (P.combo === 2) { g.rotation.y = P.face + ez * PI * 2; arm.rotation.set(0.1, 1.4, 0); }
