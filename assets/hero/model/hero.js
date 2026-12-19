@@ -50,7 +50,7 @@ export function createHeroModel(){
      geo.dispose();
    }
    function ball(c,a,b,d,w,h,t,angle=0){
-     add(new T.SphereGeometry(1,w<10?8:16,w<10?6:12).scale(w,h,t).rotateZ(angle).translate(a,b,d),c);
+     add(new T.SphereGeometry(1,w<15?8:16,w<15?6:12).scale(w,h,t).rotateZ(angle).translate(a,b,d),c);
    }
    function line(c,r,...points){
      add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new V(...p))),points.length*3,r,6,false),c);
@@ -120,9 +120,12 @@ export function createHeroModel(){
  line(red,4,[-20,565,69],[-69,530,53],[-94,508,29]);
  body.finish();
  const head=part('head',0,808,0,body.g);
- head.loft(skin,[[799,0,46,8,9],[812,0,30,36,39],[840,0,10,62,63],[879,0,6,69,67],[923,0,0,63,57],[945,0,0,30,35]]);
- head.ball(rose,0,871,-21,75,68,74);
- head.ball(hair,0,885,-18,79,88,79);
+ // Rounded jaw with a separate chin and cheek plane. Retain the eye-line at y=851.
+ head.loft(skin,[[798,0,47,6,7],[802,0,39,19,21],[810,0,28,32,38],
+   [822,0,20,47,50],[838,0,13,60,60],[850,0,10,65,64],[873,0,6,68,67],
+   [902,0,2,68,62],[925,0,0,60,55],[946,0,0,30,35]],36);
+ head.ball(rose,0,878,-25,72,65,70);
+ head.ball(hair,0,888,-20,78,84,77);
  // Swept sections gather at the high tie. Dark underlayers show between ridges.
  for(let i=-4;i<=4;i++){
    const u=i/4, a=Math.abs(u);
@@ -164,19 +167,47 @@ export function createHeroModel(){
  const smile=head.count();
  head.line(0x9b4852,1.2,[-11,826,71],[-3,823,72],[5,823,72],[11,825,71]);
  const endFace=head.count();
- head.ball(skin,0,839,73,3,4,3);
- // Swept fringe, single side lock and comb.
- // Uneven swept bangs, with a clear opening around the eyes.
- for(const [x,y,z,b,w] of [[-63,819,53,-56,12],[-53,853,63,-38,17],[-33,869,76,-19,18],[-20,882,79,0,16],[1,868,78,16,13],[42,880,65,33,15],[62,839,46,53,15]]){
-   head.loft(hair,[[y,x,z,.6,.6],[y+(907-y)*.53,x*.65+b*.35,z+2,w*.67,7],[907,b,75-b*b*.009,w,12],[939,b*.65+9,48,w+3,16],[961,14,15,8,7]],12);
+ head.loft(0xffceb8,[[836,0,73,1,1],[839,0,73,2.2,3],[847,0,72,1,2]],8);
+ // Tapered locks sweep from the parting. Interpolate each centre line and section.
+ function lock(color,rows){
+   const curve=new T.CatmullRomCurve3(rows.map(([y,x,z])=>new V(x,y,z)));
+   const rings=[];
+   for(let n=0;n<=9;n++){
+     const t=n/9, q=t*(rows.length-1), k=Math.min(rows.length-2,Math.floor(q));
+     const p=curve.getPoint(t), width=T.MathUtils.lerp(rows[k][3],rows[k+1][3],q-k);
+     rings.push([p.y,p.x,p.z,width,.56*width]);
+   }
+   head.loft(color,rings,8);
  }
- head.loft(hair,[[669,-74,77,1,1],[739,-66,72,12,8],[820,-68,54,14,11],[900,-61,33,17,18]]);
+ head.loft(0xe6bcc5,[[834,-62,35,6,11],[887,-61,37,16,23],[924,-43,34,22,23],[957,-6,20,10,14]],12);
+ lock(0xe6bcc5,[[679,-87,72,.3],[739,-74,69,11],[818,-70,52,14],[904,-59,36,15],[949,-21,27,8]]);
+ lock(hair,[[677,-77,83,.3],[753,-65,77,10],[818,-66,63,13],[901,-58,51,16],[949,-21,31,7]]);
+ lock(hair,[[816,64,42,.3],[858,63,44,11],[896,57,47,18],[940,28,33,17],[959,12,15,6]]);
+ lock(0xe6bcc5,[[851,-47,67,.3],[883,-40,65,17],[918,-30,62,24],[954,11,31,17]]);
+ lock(hair,[[845,-57,67,.4],[883,-48,66,13],[916,-33,63,22],[951,4,35,18],[965,17,14,7]]);
+ lock(hair,[[859,-41,77,.3],[880,-29,77,12],[915,-8,73,22],[951,12,40,17],[967,17,15,6]]);
+ lock(hair,[[868,-15,81,.3],[894,1,81,13],[920,12,66,15],[955,14,34,12]]);
+ lock(hair,[[881,31,74,.3],[904,25,74,14],[935,21,54,17],[961,16,27,7]]);
+ lock(hair,[[857,59,60,.3],[886,43,67,13],[920,31,63,19],[957,17,33,10]]);
+ // Small lacquer flower on the fixed parting, independent of the ponytail spring.
+ for(let i=0;i<5;i++){
+   const a=i*2*Math.PI/5;
+   head.ball(i%2?red:wine,53+13*Math.sin(a),935+13*Math.cos(a),56,8,14,5,-a);
+ }
+ head.ball(gold,53,935,61,7,7,4);
  head.finish();
  const face=head.g.children[0], geo=face.geometry, vertices=geo.attributes.position;
  const blink=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
  const focus=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
  for(let i=eyes;i<endFace;i++){
    const x=Math.abs(vertices.getX(i)), y=vertices.getY(i)+808;
+   // Seat eyes and lashes against the cheek instead of protruding in profile.
+   const z=vertices.getZ(i);
+   if(i<lashes){
+     vertices.setZ(i,5+69*Math.sqrt(1-(x/72)**2)+(z-69)*.49);
+   }else if(i<smile){
+     vertices.setZ(i,75.5-0.007*x*x+(z-70)*.38);
+   }
    if(i<lashes){
      blink.setXYZ(i,0,849-y,-12);
    }else if(i<brows){
@@ -188,6 +219,7 @@ export function createHeroModel(){
      focus.setY(i,-.023*x*x);
    }
  }
+ geo.computeVertexNormals();
  geo.morphTargetsRelative=true;
  geo.morphAttributes.position=[blink,focus];
  face.updateMorphTargets();
@@ -260,15 +292,23 @@ export function createHeroModel(){
    }
    tail.finish();
    const arm=part('arm'+side,s*87,755,0,body.g);
-   arm.ball(skin,s*87,746,0,29,33,30);
+   arm.loft(skin,[[711,s*107,0,26,26],[735,s*94,0,30,31],[754,s*81,0,30,28],
+     [766,s*75,0,23,23],[772,s*69,0,9,12]]);
+   // Braided shoulder seam bridges the arm and the collar.
+   arm.line(ink,4,[s*88,738,33],[s*78,766,24],[s*75,772,0],[s*78,766,-24],[s*88,738,-33]);
+   arm.line(gold,1.7,[s*91,738,33],[s*82,766,25],[s*79,773,0],[s*82,766,-25],[s*91,738,-33]);
    arm.loft(skin,[[514,s*206,55,14,16],[609,s*156,22,19,20],[744,s*87,0,28,30]]);
    arm.loft(wine,[[696,s*110,0,39,42,10*s],[736,s*93,0,30,34,10*s]]);
    arm.loft(gold,[[695,s*110,0,40,43,10*s],[700,s*109,0,40,43,10*s]]);
    arm.loft(blue,[[571,s*176,28,45,53,24*s],[645,s*137,8,34,38],[722,s*105,0,30,34]]);
    arm.loft(gold,[[568,s*176,28,46,54,24*s],[573,s*176,28,46,54,24*s]]);
    arm.loft(ink,[[506,s*210,55,17,19],[594,s*165,28,23,24]]);
-   arm.ball(skin,s*218,486,63,17,27,18,s*.38);
-   arm.ball(skin,s*207,488,74,9,16,9);
+   arm.ball(ink,s*215,492,60,15,24,15,s*.3);
+   arm.loft(gold,[[508,s*210,55,18,20],[513,s*209,55,18,20]],12);
+   for(let f=0;f<4;f++){
+     arm.ball(skin,s*(219-f),474+f*8,71,13-f*.45,4.6,7,s*.12);
+   }
+   arm.ball(skin,s*207,495,75,6,11,6,-s*.53);
    arm.finish();
    const sleeve=part('sleeve'+side,s*156,620,0,arm.g);
    // Drape: varying width, curved hem and alternating ridges, with a wine lining.
