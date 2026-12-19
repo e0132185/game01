@@ -5,6 +5,7 @@ import { createCameraRig } from './camera.js';
 import { createScene, addM } from './scene.js';
 import { makePlayer, makeOni, makeWisp, makeOpeningRing, makeBar } from './models.js';
 import { makeHero } from './hero.js';
+import { makeHeroModel } from './hero-model.js';
 import { makeHeroSprite } from './hero-sprite.js';
 import { createFx } from './fx.js';
 import { createHud } from './hud.js';
@@ -24,10 +25,11 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const hud = createHud(content, fxCfg.warning);
   // 主人公：段階 5 の比較。A＝手続き生成 3D（hero.js）、C＝2D スプライト（hero-sprite.js）。
   // 画面右上のボタンで切り替える（選んだ方は次回も使う）。?hero=c / ?hero=a でも指定できる。
+  // A は Codex 制作の関節つきモデル（hero-model.js、#39/#41）。前の仮モデルは ?hero=a0 で見比べられる。
   // ?hero=v0 または #hero-v0 で v0 のモデルと見比べられる（ボタンは出さない）
   const q = new URLSearchParams(location.search).get('hero');
   const heroV0 = q === 'v0' || location.hash === '#hero-v0';
-  const heroes = heroV0 ? { v0: makePlayer() } : { A: makeHero(), C: makeHeroSprite(combatCfg) };
+  const heroes = heroV0 ? { v0: makePlayer() } : { A: makeHeroModel(), A0: makeHero(), C: makeHeroSprite(combatCfg) };
   let heroKey = heroV0 ? 'v0' : (q || '').toUpperCase();
   if (!heroes[heroKey]) { try { heroKey = localStorage.getItem('game01.hero'); } catch { heroKey = null; } }
   if (!heroes[heroKey]) heroKey = 'A';
