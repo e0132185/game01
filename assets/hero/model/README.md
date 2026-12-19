@@ -12,8 +12,9 @@
 import { createHeroModel } from '../../assets/hero/model/hero.js';
 const model = createHeroModel();
 g.add(model.root);
-const {armR, sleeveR, swordR} = model.joints;
-armR.rotation.x = -1;
+const {armR, foreArmR, sleeveR, swordR} = model.joints;
+armR.rotation.x = -.3;
+foreArmR.rotation.x = -.7;
 sleeveR.rotation.x = .85;
 swordR.rotation.z = -.265;
 // 取り外すとき
@@ -22,7 +23,7 @@ model.dispose();
 ```
 
 - 既存の g の子に置く。+Z が前、+Y が上。足裏は約 0、髪込み約 2。root の倍率 0.002 は維持。影は呼び出し側で追加。
-- R は本人右（−X）、L は本人左。body → head → ponytail、body → armR → sleeveR と swordR、body → sashR。thighR → shinR は root 直下の脚。左も同じ構造。
+- R は本人右（−X）、L は本人左。body → head → ponytail、body → armR → foreArmR → sleeveR と swordR、body → sashR。thighR → shinR → ankleR は root 直下の脚。左も同じ構造。
 - 静止時の局所回転は刀だけ z が右 −0.265、左 +0.265 rad。刀身は局所 −Y。右腕の x を負にすると前に上がる。既存 view.js の arm は +Z に刀身が伸びる構造なので回転値の直接代入は避ける。ばねとモーションは組み込み側で更新する。
 - 色は #38 の近似色を基に描画用に調整。正面の目と背面の帯、青い袖の輪郭を優先。走行・旋回・斬撃中の貫通や判定とのずれは未確認。戦闘ロジック、既存モデル、起動時の表示は変更していない。
 
@@ -48,3 +49,9 @@ model.dispose();
 [顔の比較](portrait-comparison.jpg)／[戦闘時の比較](combat63.jpg)。上が #62、下が #63。顔は左から待機、戦闘、斜め。戦闘は固定視点Aの走行、斜め移動、斬撃。
 
 既存の手続き生成モデルだけを変更。目元を頬の曲面に合わせ、毛束と花飾り、肩の縫い目、柄を握る指を造形。指は手と一緒に動く。1体15描画、三角形28,920。関節構成と express の呼び方は従来通り。
+
+## 肘と足首（#64）
+
+- 左右の前腕は foreArmR / foreArmL。回転中心は肘（本人右 −151,620,16、左 +151,620,16）。局所Xを負にすると手が前に上がる。手は前腕のメッシュに含め、袖・刀は前腕の子。袖の垂れを補正するときは上腕と前腕の両方の角度を考慮する。
+- 足首は ankleR / ankleL。中心は本人右 −58,59,3、左 +58,59,3。すねの子で靴と足先を含む。脚をXだけで曲げる場合は ankleR.rotation.x = -(thighR.rotation.x + shinR.rotation.x) で足裏の傾きを相殺できる。接地の高さは別に調整する。
+- 追加4関節は初期回転ゼロ。既存関節の原点と向きは維持。再戦時に4関節もゼロへ戻す。可動確認ボタンで両肘と左足首が動く。合計19描画、30,552三角形。ゲームの姿勢制御は組み込み側の担当。
