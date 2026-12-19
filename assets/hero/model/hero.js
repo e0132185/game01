@@ -42,7 +42,9 @@ export function createHeroModel(){
      // Preserve iris values and painted skin in both shadow and direct sunlight.
      if(vFinish.x<-.5) {
        float jaw=smoothstep(799.,838.,-vFinish.w);
-       outgoingLight=base*mix(vec3(.86,.67,.74),vec3(1.04,1.,1.),jaw);
+       float shade=smoothstep(-.15,.21,facing);
+       outgoingLight=base*mix(vec3(.84,.60,.66),vec3(1.04,1.,1.),jaw)
+         *mix(vec3(.91,.74,.82),vec3(1.),shade);
      }
      // Staggered seigaiha arcs. Fade the weave below a pixel at play distance.
      if(vFinish.w>0.) {
@@ -56,7 +58,7 @@ export function createHeroModel(){
        float arcs=(1.-smoothstep(.058,.12+aa*2.,band))*(1.-smoothstep(.52,.61,ring));
        float mask=(1.-smoothstep(.04,.20,aa))*smoothstep(272.,340.,vFinish.w)
                   *(1.-smoothstep(410.,520.,vFinish.w));
-       outgoingLight+=vec3(.18,.135,.22)*arcs*mask;
+       outgoingLight+=vec3(.066,.042,.092)*arcs*mask;
      }
      // Ink at grazing angles and a narrow reflected light on the inner edge.
      float rim=smoothstep(.62,.87,edge);
@@ -81,10 +83,10 @@ export function createHeroModel(){
      const sheen=color===hair||color===rose||color===0xd6bacd;
      for(let i=0;i<attr.count;i++){
        // Pattern coordinates in the rest pose: animation must not slide the print.
-       const silk=name.startsWith('sleeve') && color===blue;
+       const silk=(name.startsWith('sleeve') || name==='wrap') && color===blue;
        if(sheen) finishes.push(0,1,geo.attributes.uv?.getX(i)??0,-attr.getY(i));
        else if(faceMode) finishes.push(-faceMode,0,0,-attr.getY(i));
-       else finishes.push(+metal,0,silk?Math.abs(attr.getX(i)):0,silk?attr.getY(i):0);
+       else finishes.push(+metal,0,silk?Math.abs(attr.getX(i)):0,silk?attr.getY(i)-(name==='wrap'?145:0):0);
        pos.push(attr.getX(i)-x,attr.getY(i)-y,attr.getZ(i)-z);
        if(rgb) colors.push(rgb[i*3],rgb[i*3+1],rgb[i*3+2]);
        else {
@@ -162,38 +164,61 @@ export function createHeroModel(){
    loft(wine,[[557,s*104,-87,1,1],[604,s*75,-92,24,7,14*s],[637,s*55,-86,26,10,18*s],[654,s*24,-80,11,4]]);
    line(gold,2,[s*103,561,-89],[s*91,615,-99],[s*67,645,-98],[s*26,651,-86]);
  }
- // Separate wrap panels overlap at the centre; red piping follows the free edges.
- loft(wine,[[494,0,0,86,60],[541,0,0,84,59],[609,0,0,63,52]]);
- loft(blue,[[517,0,-4,102,70,0,39],[562,0,-4,90,65],[611,0,-3,71,55]]);
- // Split back panels sit under the bow. Offset the centre seam to hide the joint.
- for(const sign of [-1,1]){
-   loft(blue,[[462,sign*38,-69,1,2],[498,sign*35,-62,48,21,sign*8],
-     [550,sign*29,-59,58,21],[608,sign*24,-47,40,16]]);
-   line(red,3,[sign*74,553,-72],[sign*80,507,-68],[sign*38,461,-70],[sign*3,494,-80]);
-   line(gold,1.4,[sign*69,551,-77],[sign*73,509,-77],[sign*38,474,-81],[sign*6,498,-84]);
- }
- for(const s of [-1,1]){
-   const tip=s>0?447:459;
-   const rows=[
-     [[-63,612,36],[0,614,61],[60,612,37]],
-     [[-87,555,39],[-19,559,78],[39,560,69]],
-     [[-100,504,24],[-42,500,73],[18,515,83]],
-     [[-32,tip,78],[-32,tip,78],[-32,tip,78]]
-   ];
-   const pts=[],idx=[],rgb=[],trim=[[],[]];
-   for(let j=0;j<4;j++){
-     const [a,b,c]=rows[j].map(([x,y,z])=>new V(s*x,y,z+(s<0?7:0)));
-     for(let i=0;i<=12;i++){
-       const u=i/12, v=a.clone().lerp(c,u);
-       v.z+=4*u*(1-u)*(b.z-(a.z+c.z)/2);
-       pts.push(...v.toArray());
-       if(i===0||i===12)trim[i/12].push(v.toArray());
-       rgb.push(...new T.Color(blue).multiplyScalar(.68+.3*u).toArray());
-       if(i&&j){const k=j*13+i;idx.push(k-14,k-13,k-1,k-1,k-13,k);}
+ // Anchor the wrap to the pelvis, so a torso twist cannot pull it through a leg.
+ const wrap=part('wrap',0,590);
+ wrap.loft(dark,[[502,0,0,93,67,0,28],[549,0,0,87,65],[615,0,0,66,53]],36);
+ // Each overlapping panel runs from the front diagonal around the hip to the back.
+ for(const side of [-1,1]){
+   const pts=[], colors=[], indices=[], borders=[[],[],[],[]];
+   const cols=52;
+   for(let j=0;j<=15;j++){
+     const t=j/15;
+     for(let i=0;i<=cols;i++){
+       const u=i/cols;
+       const a=T.MathUtils.lerp(-1.08+1.24*t,3.62-.49*t,u);
+       const high=Math.abs(Math.sin(a));
+       const point=Math.min(1,Math.abs(high-.40)*1.9);
+       const edge=449+72*point+side*5;
+       const y=T.MathUtils.lerp(619,edge,t);
+       const fall=(619-y)/165;
+       const fold=(3*Math.sin(12*a+t)+2*Math.sin(20*a))*fall;
+       const x=side*(68+43*Math.sin(fall*1.9)+fold)*Math.sin(a);
+       const front=Math.cos(a)>0;
+       const ease=front?6:0;
+       const z=(57+(32+ease)*fall+fold)*Math.cos(a)+(side<0?5:0);
+       pts.push(x,y,z);
+       const c=new T.Color(blue).multiplyScalar(.65+.18*Math.cos(9*a+t)+.28*t);
+       colors.push(c.r,c.g,c.b);
+       if(i===0||i===cols)borders[i===0?0:1].push([x,y,z]);
+       if(j===15||j===14)borders[j===15?2:3].push([x,y,z]);
+       const k=j*(cols+1)+i;
+       if(i&&j) indices.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1);
      }
    }
-   body.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(idx),blue,rgb);
-   for(const edge of trim) line(red,3.7,...edge);
+   wrap.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3))
+     .setIndex(indices),blue,colors);
+   borders.forEach((edge,i)=>wrap.line(i===3?gold:red,i===3?1.3:3,...edge));
+ }
+ wrap.finish();
+ // Two leg-driven shapes lift the corresponding front hem without changing the obi.
+ const panel=wrap.g.children[0], cloth=panel.geometry;
+ const coords=cloth.attributes.position;
+ cloth.morphTargetsRelative=true;
+ cloth.morphAttributes.position=[-1,1].map(sign=>{
+   const shape=new T.BufferAttribute(new Float32Array(coords.count*3),3);
+   for(let i=0;i<coords.count;i++){
+     const x=coords.getX(i), y=coords.getY(i), z=coords.getZ(i);
+     const reach=T.MathUtils.smoothstep(-y,28,154);
+     const side=T.MathUtils.smoothstep(sign*x,-40,24);
+     const weight=reach*side*T.MathUtils.smoothstep(z,-4,63);
+     shape.setXYZ(i,sign*6*weight,42*weight,70*weight);
+   }
+   return shape;
+ });
+ panel.updateMorphTargets();
+ function followLegs(){
+   panel.morphTargetInfluences[0]=T.MathUtils.smoothstep(-joints.thighR.rotation.x,.03,1.16);
+   panel.morphTargetInfluences[1]=T.MathUtils.smoothstep(-joints.thighL.rotation.x,.03,1.16);
  }
  body.finish();
  const head=part('head',0,808,0,body.g);
@@ -209,7 +234,7 @@ export function createHeroModel(){
  }
  function skinDepth(x,y){
    const {x:w,y:z,z:d}=section(y);
-   const nose=4*Math.exp(-((x/5)**2+((y-838)/6)**2));
+   const nose=5*Math.exp(-((x/5)**2+((y-838)/6)**2));
    return z+d*Math.sqrt(Math.max(0,1-(x/w)**2))+nose;
  }
  head.paint(1);
@@ -278,7 +303,7 @@ export function createHeroModel(){
  }
  function lid(x){
    const t=(x-9)/34;
-   return 849+7*t+7*Math.sin(t*Math.PI);
+   return 849+7*t+6*Math.sin(t*Math.PI);
  }
  const eyes=head.count();
  for(const s of [-1,1]){
@@ -296,6 +321,10 @@ export function createHeroModel(){
    oval(0x88cfe9,1.3,24,844.5,3.4,1.1);
    oval(0xfffcfa,1.6,23-s*4,856,2.08,2.2);
    oval(0xfffafa,1.65,23+s*5,847,1.05,1.1);
+   ribbon(s,0x443052,1.48,t=>{
+     const x=10+32*t,y=lid(x);
+     return [x,y-2*Math.sin(t*Math.PI),y];
+   });
    ribbon(s,0x713851,.55,t=>[29+14*t,841.5+13*t*t,842+13*t*t+Math.sin(Math.PI*t)*.6]);
  }
  const lashes=head.count();
@@ -311,15 +340,16 @@ export function createHeroModel(){
  const brows=head.count();
  for(const s of [-1,1]){
    ribbon(s,0x88485d,1.9,t=>{
-     const y=868+7*t+3*Math.sin(Math.PI*t);
+     const y=869+4*t+3*Math.sin(Math.PI*t);
      return [10+32*t,y,y+2.6*Math.sin(Math.PI*t)**.5];
    });
  }
  const smile=head.count();
  ribbon(1,0x964650,.7,t=>{
-   const x=t*21-10, y=823+.014*x*x+.071*x;
+   const x=t*23-11, y=823+.012*x*x+.112*x;
    return [x,y,y+1.45*Math.sin(t*Math.PI)**.4];
  });
+ ribbon(1,0xffeadc,.75,t=>[t*8-3,820,820+1.05*Math.sin(t*Math.PI)]);
  const endFace=head.count();
  ribbon(1,0xcc7a70,.5,t=>[t*2-1,836+t,836+t+1.4*Math.sin(t*Math.PI)]);
  head.paint(0);
@@ -514,6 +544,11 @@ export function createHeroModel(){
    ankle.finish();
    shin.loft(wine,[[74,X,0,26,29],[122,X,0,19,23],[240,X,0,32,35],[300,X,1,29,35],[338,X,0,38,41,0,-11]]);
    for(const [h,w,d] of [[74,27,30],[338,39,42]]) shin.loft(gold,[[h,X,0,w,d,0,h>300?-11:0],[h+4,X,0,w,d,0,h>300?-11:0]]);
+   // The kneecap covers the cut end of the shin even with a deeply bent knee.
+   shin.ball(ink,X,330,0,33,34,35);
+   shin.ball(wine,X,331,19,34,35,25);
+   shin.line(gold,1.8,[X-29,343,30],[X,320,44],[X+29,343,30]);
+   shin.ball(gold,X,339,44,4,8,2);
    shin.line(gold,2,[X,80,29],[X,128,24],[X,260,36],[X,344,42]);
    for(const [y,w] of [[114,23],[294,33]]) shin.loft(dark,[[y,X,0,w,w+5],[y+10,X,0,w,w+5]]);
    for(const d of [-1,1])shin.line(dark,5,[X,296,40],[X+d*22,305,42],[X+d*24,291,43],[X,296,46],[X+d*12,251,43]);
@@ -534,8 +569,8 @@ export function createHeroModel(){
      [729,s*101,0,37,38,-6*s],[741,s*96,0,29,32,-5*s],[746,s*94,0,24,26,-5*s]]);
    for(let j=0;j<3;j++){
      const x=s*(121-6*j), y=679+15*j;
-     arm.loft(j===2?red:dark,[[y,x,1,43,44,-8*s],[y+12,x-4*s,0,42,43,-8*s]]);
-     arm.loft(gold,[[y,x,1,44,45,-8*s],[y+2,x,1,44,45,-8*s]]);
+     arm.loft(j===2?red:dark,[[y,x,1,40,42,-8*s],[y+12,x-4*s,0,39,41,-8*s]]);
+     arm.loft(gold,[[y,x,1,41,43,-8*s],[y+2,x,1,41,43,-8*s]]);
    }
    for(const z of [-1,1]){
      for(let j=0;j<5;j++){
@@ -546,11 +581,15 @@ export function createHeroModel(){
    }
    arm.finish();
    const fore=part('foreArm'+side,s*151,620,16,arm.g);
-   fore.ball(blue,s*151,620,16,37,37,39);
-   fore.loft(blue,[[553,s*171,26,47,51,30*s],[594,s*163,23,45,47,10*s],[628,s*151,16,35,40]]);
-   fore.loft(dark,[[551,s*171,26,46,51,30*s],[554,s*171,26,46,51,30*s]]);
-   fore.loft(gold,[[552,s*171,26,48,52,30*s],[555,s*171,26,48,52,30*s]]);
-   fore.loft(ink,[[506,s*210,55,17,19],[594,s*165,28,23,24]]);
+   fore.ball(blue,s*151,620,16,35,35,37);
+   fore.loft(blue,[[553,s*171,26,39,41,19*s],[572,s*165,25,37,39,13*s],[594,s*163,23,35,36,9*s],[628,s*151,16,35,40]]);
+   fore.loft(dark,[[551,s*171,26,40,42,19*s],[554,s*171,26,40,42,19*s]]);
+   fore.loft(gold,[[552,s*171,26,41,43,19*s],[555,s*171,26,41,43,19*s]]);
+   fore.loft(ink,[[506,s*210,55,15,17],[539,s*192,41,17,19],[594,s*165,28,23,24]]);
+   for(const [h,x,z] of [[521,203,50],[539,192,41]]){
+     fore.loft(wine,[[h,s*x,z,18,20,6*s],[h+6,s*(x-3),z-2,18,20,6*s]]);
+     fore.loft(gold,[[h,s*x,z,19,21,6*s],[h+2,s*(x-1),z,19,21,6*s]]);
+   }
    fore.ball(ink,s*215,492,60,15,24,15,s*.3);
    fore.loft(gold,[[508,s*210,55,18,20],[513,s*209,55,18,20]],12);
    for(let f=0;f<4;f++){
@@ -676,7 +715,7 @@ export function createHeroModel(){
    }
  }
  const torso=makeTorso(root,joints);
- return {root,joints,express,dispose(){
+ return {root,joints,express,followLegs,dispose(){
    torso.skeleton.dispose();
    torso.material.dispose();
    root.traverse(obj=>obj.geometry?.dispose());
@@ -713,8 +752,9 @@ function makeTorso(root,joints){
      vec3 skinTint=vec3(1.,.67,.54);
      vec3 indigo=vec3(.047,.029,.238);
      vec3 red=vec3(.69,.026,.061);
-     float fold=sin(p.y*.18+.14*p.x+1.4*sin(p.x*.05));
+     float fold=sin(.28*(p.y-685.)+.15*p.x+1.4*sin(p.x*.05));
      vec3 textile=indigo*(.95+.14*fold);
+     textile=mix(textile,vec3(.80,.43,.13),1.-smoothstep(.45,1.+width,abs(seam-9.)));
      textile=mix(red,textile,smoothstep(5.-width,5.+width,seam));
      textile=mix(vec3(.036,.014,.026),textile,smoothstep(1.,3.,seam));
      // Continuous cross-over lapel below the neckline.

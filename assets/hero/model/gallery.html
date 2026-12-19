@@ -41,7 +41,7 @@ let angle=front, close=false, last=0, actionTime=0, framing=0;
 const state={x:0,z:0,walk:0,dash:0,swing:0,moving:false,dead:false};
 function frame(){
   const aspect=innerWidth/innerHeight;
-  const idle=close?Math.max(.38,.26/aspect):Math.max(1.08,.62/aspect);
+  const idle=close?Math.max(.38,.26/aspect):Math.max(1.08,.99/aspect);
   const h=T.MathUtils.lerp(idle,Math.max(1.58,1.68/aspect),framing);
   camera.position.y=T.MathUtils.lerp(close?1.49:.91,1.32,framing);
   Object.assign(camera,{top:h,bottom:-h,left:-h*aspect,right:h*aspect});
