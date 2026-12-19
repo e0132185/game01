@@ -24,6 +24,7 @@ export function lockYaw(yaw, player, target, dt, cfg) {
 }
 
 export function createCameraRig(cam, cfg) {
+  let towardScreen = false;
   let yaw = 0, mode = cfg.mode, distance = 0, height = 0;
   const toggle = document.getElementById('cameraMode');
   function label() {
@@ -38,6 +39,7 @@ export function createCameraRig(cam, cfg) {
     toggle.blur();
   });
   function reset() {
+    towardScreen = false;
     yaw = distance = height = 0;
     toggle.hidden = false;
   }
@@ -45,7 +47,7 @@ export function createCameraRig(cam, cfg) {
     const p = world.player;
     toggle.hidden = world.phase !== 'play';
     const lock = p.lock == null ? null : world.enemies.find(e => e.id === p.lock && !e.dead);
-    if (mode === 'B') yaw = lock ? lockYaw(yaw, p, lock, dt, cfg) : followYaw(yaw, p, dt, cfg);
+    if (mode === 'B' && (lock || !towardScreen)) yaw = lock ? lockYaw(yaw, p, lock, dt, cfg) : followYaw(yaw, p, dt, cfg);
     const portrait = innerWidth < innerHeight;
     const [h, d, lower] = cfg[mode][portrait ? 'portrait' : 'landscape'];
     const zoom = world.bossId ? cfg.bossZoom : 1;
@@ -60,5 +62,10 @@ export function createCameraRig(cam, cfg) {
     const pitch = Math.atan2(height - 1, distance) - lower;
     cam.rotation.set(-pitch, yaw, 0, 'YXZ');
   }
-  return { reset, update, move: input => worldMove(input, yaw) };
+  function move(input) {
+    // 向きの補間中にも回り込まないよう、画面座標の段階で判断する。
+    towardScreen = input.mz > 0;
+    return worldMove(input, yaw);
+  }
+  return { reset, update, move };
 }
