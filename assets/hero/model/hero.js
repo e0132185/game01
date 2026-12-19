@@ -8,27 +8,49 @@ const V=T.Vector3;
 
 export function createHeroModel(){
  const root=new T.Group(), joints={}, material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ // Keep r187 lighting, fog and morph targets. Per-vertex finish avoids extra draws.
+ material.onBeforeCompile=shader=>{
+   shader.vertexShader='attribute vec2 finishKind; varying vec2 vFinish;\n'+
+     shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFinish=finishKind;');
+   shader.fragmentShader='varying vec2 vFinish;\n'+shader.fragmentShader.replace('#include <opaque_fragment>', `
+     vec3 eye=isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
+     float edge=1.-clamp(dot(normal,eye),0.,1.);
+     float facing=dot(normal,vec3(-.48,.64,.60));
+     float lightBand=smoothstep(.08,.20,facing);
+     vec3 base=diffuseColor.rgb;
+     outgoingLight=mix(outgoingLight,base,.30)*mix(vec3(.74,.68,.84),vec3(1.12),lightBand);
+     outgoingLight+=edge*edge*(.04+.14*lightBand)*base;
+     float gleam=dot(reflect(-eye,normal),vec3(-.48,.64,.60));
+     outgoingLight+=vFinish.x*(.85*smoothstep(.77,.92,gleam)+.35*edge)*mix(base,vec3(1.),.45);
+     float silk=1.-smoothstep(.035,.14,abs(normal.y-.38));
+     outgoingLight+=vFinish.y*silk*.26*base;
+     #include <opaque_fragment>`);
+ };
  root.scale.setScalar(.002);
  function part(name,x=0,y=0,z=0,parent=root){
-   const g=new T.Group(), pos=[], colors=[], indices=[];
+   const g=new T.Group(), pos=[], finishes=[], colors=[], indices=[];
    g.name=name;
    g.position.set(x,y,z);
    if(parent!==root) g.position.sub(parent.userData.pivot);
    g.userData.pivot=new V(x,y,z);
    parent.add(g);
    joints[name]=g;
-   function add(geo,color){
+   function add(geo,color,rgb){
      const attr=geo.attributes.position, base=pos.length/3, c=new T.Color(color);
+     const metal=color===gold||name.startsWith('sword')&&color!==ink;
+     const sheen=color===hair||color===rose||color===0xe6bcc5;
      for(let i=0;i<attr.count;i++){
+       finishes.push(+metal,+sheen);
        pos.push(attr.getX(i)-x,attr.getY(i)-y,attr.getZ(i)-z);
-       colors.push(c.r,c.g,c.b);
+       if(rgb) colors.push(rgb[i*3],rgb[i*3+1],rgb[i*3+2]);
+       else colors.push(c.r,c.g,c.b);
      }
      const idx=geo.index;
      for(let i=0;i<(idx?idx.count:attr.count);i++) indices.push(base+(idx?idx.getX(i):i));
      geo.dispose();
    }
    function ball(c,a,b,d,w,h,t,angle=0){
-     add(new T.SphereGeometry(1,14,10).scale(w,h,t).rotateZ(angle).translate(a,b,d),c);
+     add(new T.SphereGeometry(1,w<10?8:16,w<10?6:12).scale(w,h,t).rotateZ(angle).translate(a,b,d),c);
    }
    function line(c,r,...points){
      add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new V(...p))),points.length*3,r,6,false),c);
@@ -53,6 +75,7 @@ export function createHeroModel(){
      const geo=new T.BufferGeometry();
      geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+     geo.setAttribute('finishKind',new T.Float32BufferAttribute(finishes,2));
      geo.setIndex(indices);
      geo.computeVertexNormals();
      g.add(new T.Mesh(geo,material));
@@ -74,9 +97,22 @@ export function createHeroModel(){
  for(const s of [-1,1]){
    line(gold,4,[0,643,56],[s*20,654,57],[s*24,639,58],[0,643,58],[s*9,616,65]);
    ball(gold,s*9,603,67,5,15,5);
-   ball(wine,s*32,612,-61,42,23,22,-s*.35);
+   // Layered obi bow and the crossed back collar.
+   loft(red,[[582,s*44,-68,18,8],[612,s*42,-78,40,18],[653,s*52,-69,30,11,15*s],[663,s*56,-66,23,6,14*s]]);
+   line(wine,6,[s*6,619,-92],[s*45,623,-94],[s*74,640,-84]);
+   line(gold,2,[s*4,627,-94],[s*42,635,-94],[s*79,655,-78]);
+   line(red,5,[s*32,779,-35],[s*53,753,-47],[s*37,717,-54],[0,684,-53]);
+   line(gold,1.8,[s*50,748,-49],[s*32,718,-57],[0,692,-56]);
  }
- ball(red,0,615,-78,14,16,10);
+ // Five-petal crest echoes the falling blossoms and the sash embroidery.
+ for(let i=0;i<5;i++){
+   const a=i*2*Math.PI/5;
+   ball(gold,11*Math.sin(a),741+11*Math.cos(a),-59,4,8,2,-a);
+ }
+ ball(red,0,741,-60,4,4,2);
+ ball(wine,0,616,-92,19,20,12);
+ ball(gold,0,619,-101,12,13,5);
+ ball(0x53c6ae,0,619,-106,7,8,4);
  loft(wine,[[485,0,0,90,60],[551,0,0,78,58],[608,0,0,63,51]]);
  loft(red,[[515,0,0,102,77,0,78],[610,0,0,69,56]]);
  loft(blue,[[521,0,0,103,78,0,76],[608,0,0,71,57]]);
@@ -86,7 +122,19 @@ export function createHeroModel(){
  const head=part('head',0,808,0,body.g);
  head.loft(skin,[[799,0,46,8,9],[812,0,30,36,39],[840,0,10,62,63],[879,0,6,69,67],[923,0,0,63,57],[945,0,0,30,35]]);
  head.ball(rose,0,871,-21,75,68,74);
- head.ball(hair,0,885,-18,82,89,84);
+ head.ball(hair,0,885,-18,79,88,79);
+ // Swept sections gather at the high tie. Dark underlayers show between ridges.
+ for(let i=-4;i<=4;i++){
+   const u=i/4, a=Math.abs(u);
+   head.loft(i%2?0xe6bcc5:hair,[
+     [803+24*a,u*48,-27,2,2],[824+13*a,u*55,-61+29*a*a,13,10],
+     [861,u*65,-87+43*a*a,17,13],[895,u*66,-94+44*a*a,17,14],
+     [932,u*50+8,-80+29*a*a,15,12],[958,u*20+21,-51,8,7]
+   ],12);
+ }
+ for(const s of [-1,1]){
+   head.loft(hair,[[786,s*58,-23,1,1],[840,s*67,-24,10,14],[884,s*73,-12,10,21],[933,s*51,-8,14,21]]);
+ }
  for(const s of [-1,1]){
    head.ball(skin,s*65,846,5,12,17,10);
    head.ball(gold,s*70,828,14,4,5,4);
@@ -181,6 +229,11 @@ export function createHeroModel(){
    tuft.loft(ink,[[940,32,28,14,8],[966,31+i*31,22,20,13],[994,19+i*44,18,10,5],[1008,-4+i*44,17,1,1]]);
    tuft.line(red,3,[30,947,38],[30+i*29,963,37],[21+i*44,989,25]);
  }
+ // Lacquered ribbon at the back of the knot.
+ for(const s of [-1,1]){
+   tuft.loft(red,[[848,48+s*83,-170,1,1],[903,49+s*75,-177,12,6],[949,45+s*50,-166,17,7],[970,40+s*24,-144,9,5]]);
+   tuft.line(gold,2,[45+s*36,957,-158],[47+s*57,940,-176],[49+s*68,917,-183]);
+ }
  tuft.finish();
  for(const s of [-1,1]){
    const side=s<0?'R':'L';
@@ -218,18 +271,44 @@ export function createHeroModel(){
    arm.ball(skin,s*207,488,74,9,16,9);
    arm.finish();
    const sleeve=part('sleeve'+side,s*156,620,0,arm.g);
-   const rows=[[182,s*188,-108,1,2],[304,s*192,-79,38,34,34*s],[440,s*162,-46,45,42],[564,s*153,-10,45,42],[644,s*140,0,27,26]];
-   sleeve.loft(blue,rows);
-   sleeve.loft(gold,rows.map(([y,x,z,w,t,k=0])=>[y+s*k,x+s*w,z,2,3]),8);
+   // Drape: varying width, curved hem and alternating ridges, with a wine lining.
+   const rows=[[182,188,-108,1,2],[252,196,-97,25,20],[322,189,-78,41,30],
+     [392,171,-59,47,35],[472,154,-37,43,31],[566,152,-10,42,36],[644,140,0,26,26]];
+   const pleats=new T.BufferGeometry(), pts=[], rgb=[], idx=[], n=32;
+   rows.forEach(([y,x,z,w,t],j)=>{
+     for(let k=0;k<n;k++){
+       const a=k*2*Math.PI/n, u=Math.sin(a), v=Math.cos(a);
+       const fold=Math.cos(5*a+j*.32), wave=.15*fold;
+       const hem=j===1||j===2?u*22:0;
+       pts.push(s*(x+w*u),y+hem,z+t*v*(1+wave));
+       const c=new T.Color(j===0?wine:k===8?red:j===1?0x693575:blue);
+       c.multiplyScalar(.8+.24*fold+.12*v);
+       rgb.push(c.r,c.g,c.b);
+       if(j){
+         const b=j*n+k,d=j*n+(k+1)%n;
+         if(s>0) idx.push(b-n,d-n,b,b,d-n,d);
+         else idx.push(b-n,b,d-n,b,d,d-n);
+       }
+     }
+   });
+   pleats.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+   pleats.setIndex(idx);
+   sleeve.add(pleats,blue,rgb);
+   sleeve.loft(gold,rows.map(([y,x,z,w],j)=>[y+(j===1||j===2?22:0),s*(x+w),z,2,3]),8);
+   // Piping follows the sweep of the hem rather than a flat horizontal band.
    for(const d of [-1,1]){
-     sleeve.line(red,2,[s*175,380,-62+d*38],[s*169,433,-48+d*42],[s*142,485,-33+d*41]);
+     sleeve.line(gold,2,[s*164,267,-88+d*4],[s*179,275,-87+d*24],
+       [s*204,292,-85+d*26],[s*229,318,-80+d*6]);
    }
+   sleeve.loft(wine,rows.map(([y,x,z,w,t])=>[y+3,s*(x-w*.85),z,Math.max(1,w*.23),t*.65]),10);
    sleeve.finish();
    const sword=part('sword'+side,s*218,486,63,arm.g);
    const p=(y,w,t,z=63)=>[y,s*218,z,w,t];
    sword.loft(ink,[p(424,9,9),p(544,9,9)],10);
    sword.loft(gold,[p(417,30,30),p(425,30,30)]);
    sword.loft(0x8797bb,[p(46,0,0,98),p(70,6,9,91),p(240,7,11,69),p(418,7,12)],6);
+   sword.loft(0xf1faff,[p(46,0,0,98),p(70,2,3,99),p(240,2,3,80),p(418,2,3,74)],5);
+   for(const y of [431,512,533]) sword.loft(gold,[p(y,10,10),p(y+5,10,10)],8);
    sword.g.rotation.z=s*.265;
    sword.finish();
  }

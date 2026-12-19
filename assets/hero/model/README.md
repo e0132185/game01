@@ -36,3 +36,9 @@ model.dispose();
 
 - 待機時に上体が上下し、頭がわずかに動く。移動時は瞬きのみ。攻撃・回避中は集中し、倒れたら目を閉じる。
 - 書き込み先は body.position.y、head.rotation.x/y、頭部メッシュの morphTargetInfluences。胴のひねり、腕、脚、髪、影、当たり判定は呼び出し側が管理する。
+
+## 背面・布・刀（#57）
+
+[視点Aでの比較](game-comparison.jpg)（上は #53、下は #57。左から走行・斜め移動・斬撃）。同じ初期条件、入力とカメラで撮影。表示は 844×390、Three.js r187 / Chromium SwiftShader。
+
+髪は結び目に集まる束、袖は断面の起伏と裏布、帯は重なった結びで表現。頭部と袖などの既存メッシュにまとめ、1体15描画のまま三角形数を30,112から27,420に調整した。頂点ごとの finishKind で金属の反射と髪の光沢を分けている。r187 の Lambert に onBeforeCompile で陰影を加えるため、Three.js 更新時は opaque_fragment と begin_vertex の位置と表示を確認する。実機のGPU時間は未測定。
