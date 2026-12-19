@@ -6,6 +6,16 @@
 | --- | --- | --- | --- | --- | --- |
 | （v0 には外部素材なし。モデル・エフェクトはすべてコード生成） | | | | | |
 | [主人公Aの立体試作](../assets/hero/model/) | Three.js の形状生成と確認画像 | Codex が #38 のユーザー指定の振袖案を参考にコードで造形。公式データの取り込みなし | 試作用。正式採用とゲーム公開は未決定（spec §6） | Codex | 2026-12-19 |
+| [敵5体](../assets/third_party/quaternius/monsters/) | アニメーション付き glTF | Quaternius [Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Codex | 2026-12-19 |
+| [木5種・岩3種・茂み2種](../assets/third_party/quaternius/nature/) | glTF とテクスチャ | Quaternius [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html) Standard 無料版 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Codex | 2026-12-19 |
+
+### Quaternius（#61）
+
+両公式ページで CC0 を確認。利用・改変・再配布可。公式配布経路から直接取得できなかったため、[公開ミラーの固定コミット](https://github.com/Fester77/game-assets/tree/99269c479a19e061012f7b66dad3c9fe400727f0) の下記 ZIP を使用。Git の blob ID と取得ファイルの一致を確認。配布元とのバイト単位の同一性は未確認。
+
+- `Ultimate Monsters-20261108T144115Z-1-001.zip` の Big/glTF（Demon、BlueDemon、Orc_Skull、Yeti）と Flying/glTF（Ghost）。埋め込みバッファを同名の bin に分離し、JSON の空白を削減。画像も bin に含む。全64クリップを維持。同梱 License.txt の表題は別パック名「Ultimate Platformer Pack」だが、作者の Ultimate Monsters 公式ページで本パックの CC0 を確認した。
+- `Stylized Nature MegaKit[Standard].zip` の glTF。CommonTree_1〜5、Rock_Medium_1〜3、Bush_Common、Bush_Common_Flowers。樹皮の法線マップとその参照を省略し、他の画像は共有。木の葉は幹と別マテリアル（Leaves_NormalTree）。色を変える場合は花の茂みとテクスチャが共通なので注意。無料版の License_Standard.txt を同梱。
+- [描画見本](../assets/third_party/quaternius/preview.png) は上記15点を Three.js r187 で個別に大きさを揃えて描画。上段は左から BlueDemon、Demon、Ghost、Orc_Skull、Yeti。
 
 外部ライブラリ（CDN）：
 
