@@ -1,12 +1,12 @@
 {
   "_owner": "claude",
   "_note": "戦闘の手触りとバランスの数値。sim だけが読む。v0（鬼祓い）の値を移したもの。人魂の逃げ方は Issue #9 で調整。",
-  "arena": 28,
+  "arena": 18,
   "fixedStep": 0.016666667,
   "maxFrame": 0.05,
   "hitStop": { "hit": 0.085, "finisher": 0.14, "crit": 0.11, "special": 0.1, "timeScale": 0.04 },
   "player": {
-    "hp": 100, "atk": 18, "speed": 6.4, "radius": 0.45, "start": [0, 15],
+    "hp": 100, "atk": 18, "speed": 6.4, "radius": 0.45, "start": [0, 9],
     "turnRate": 14, "deathDelay": 1.4, "hurtInv": 0.7,
     "xpFirst": 70, "xpGrowth": 1.3, "xpAdd": 20,
     "levelHp": 15, "levelAtk": 4, "levelHeal": 0.3
@@ -25,7 +25,7 @@
   "special": { "cost": 100, "radius": 7.5, "mult": 3.2, "spread": [0.95, 1.05], "knockback": 12, "inv": 0.9 },
   "waves": {
     "firstSpawnDelay": 1.1, "spawnInterval": 0.45, "between": 2.6, "clearHeal": 0.25,
-    "spawnRing": [7, 2], "spawnMinDist": 11,
+    "spawnRing": [7, 2], "spawnMinDist": 8,
     "list": [
       [["red", 4]],
       [["red", 4], ["wisp", 3]],
