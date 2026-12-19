@@ -22,14 +22,27 @@ export function createHeroModel(){
      outgoingLight=mix(outgoingLight,base,.30)*mix(vec3(.74,.68,.84),vec3(1.12),lightBand);
      outgoingLight+=edge*edge*(.04+.14*lightBand)*base;
      float gleam=dot(reflect(-eye,normal),vec3(-.48,.64,.60));
-     outgoingLight+=vFinish.x*(.85*smoothstep(.77,.92,gleam)+.35*edge)*mix(base,vec3(1.),.45);
+     outgoingLight+=max(0.,vFinish.x)*(.85*smoothstep(.77,.92,gleam)+.35*edge)*mix(base,vec3(1.),.45);
      float silk=1.-smoothstep(.035,.14,abs(normal.y-.38));
      outgoingLight+=vFinish.y*silk*.14*base;
-     // Retain separation between pale locks in bright overhead light.
+     // Hair: model-space highlights break into thin streaks along each lock.
      if(vFinish.y>.5) {
-       vec3 strand=outgoingLight/(.83+.36*outgoingLight);
-       outgoingLight=strand*mix(vec3(.72,.67,.83),vec3(1.04),lightBand)
-         +vec3(.13,.11,.14)*silk;
+       float u=vFinish.z;
+       float h=-vFinish.w;
+       float line=sin(42.*u+sin(13.*u)*2.)*(1.-smoothstep(.012,.05,fwidth(u)));
+       float phase=h+2.*line+6.*sin(9.*u);
+       float shine=1.-smoothstep(2.,10.,abs(phase-910.));
+       vec3 low=vec3(.42,.30,.53), high=vec3(1.18,1.04,1.16);
+       float key=smoothstep(-.38,.48,facing);
+       float soft=clamp(.36*key+.28*lightBand+.36*smoothstep(817.,945.,h),0.,1.);
+       outgoingLight=base*mix(low,high,soft)*(.97+.03*line)
+                    +vec3(.26,.23,.25)*shine*(.32+.68*key)+.09*silk;
+       outgoingLight*=1.-.38*smoothstep(.72,.99,edge);
+     }
+     // Preserve iris values and painted skin in both shadow and direct sunlight.
+     if(vFinish.x<-.5) {
+       float jaw=smoothstep(799.,838.,-vFinish.w);
+       outgoingLight=base*mix(vec3(.86,.67,.74),vec3(1.04,1.,1.),jaw);
      }
      // Staggered seigaiha arcs. Fade the weave below a pixel at play distance.
      if(vFinish.w>0.) {
@@ -49,6 +62,7 @@ export function createHeroModel(){
      float rim=smoothstep(.62,.87,edge);
      outgoingLight+=vec3(.065,.048,.085)*rim*(.4+lightBand);
      outgoingLight=mix(outgoingLight,base*.19+vec3(.017,.009,.026),smoothstep(.86,.99,edge)*.86);
+     if(vFinish.x< -1.5) outgoingLight=base;
      #include <opaque_fragment>`);
  };
  root.scale.setScalar(.002);
@@ -60,6 +74,7 @@ export function createHeroModel(){
    g.userData.pivot=new V(x,y,z);
    parent.add(g);
    joints[name]=g;
+   let faceMode=0;
    function add(geo,color,rgb){
      const attr=geo.attributes.position, base=pos.length/3, c=new T.Color(color);
      const metal=color===gold||name.startsWith('sword')&&color!==ink;
@@ -67,7 +82,9 @@ export function createHeroModel(){
      for(let i=0;i<attr.count;i++){
        // Pattern coordinates in the rest pose: animation must not slide the print.
        const silk=name.startsWith('sleeve') && color===blue;
-       finishes.push(+metal,+sheen,silk?Math.abs(attr.getX(i)):0,silk?attr.getY(i):0);
+       if(sheen) finishes.push(0,1,geo.attributes.uv?.getX(i)??0,-attr.getY(i));
+       else if(faceMode) finishes.push(-faceMode,0,0,-attr.getY(i));
+       else finishes.push(+metal,0,silk?Math.abs(attr.getX(i)):0,silk?attr.getY(i):0);
        pos.push(attr.getX(i)-x,attr.getY(i)-y,attr.getZ(i)-z);
        if(rgb) colors.push(rgb[i*3],rgb[i*3+1],rgb[i*3+2]);
        else {
@@ -112,7 +129,7 @@ export function createHeroModel(){
      geo.computeVertexNormals();
      g.add(new T.Mesh(geo,material));
    }
-   return {g,loft,ball,line,finish,add,count:()=>pos.length/3};
+   return {paint(mode){faceMode=mode;},g,loft,ball,line,finish,add,count:()=>pos.length/3};
  }
  const body=part('body',0,590), {loft,ball,line}=body;
  loft(ink,[[790,0,0,35,33],[797,0,0,33,31]]);
@@ -147,7 +164,14 @@ export function createHeroModel(){
  }
  // Separate wrap panels overlap at the centre; red piping follows the free edges.
  loft(wine,[[494,0,0,86,60],[541,0,0,84,59],[609,0,0,63,52]]);
- loft(blue,[[522,0,-4,102,69,0,41],[611,0,-3,71,55]]);
+ loft(blue,[[517,0,-4,102,70,0,39],[562,0,-4,90,65],[611,0,-3,71,55]]);
+ // Split back panels sit under the bow. Offset the centre seam to hide the joint.
+ for(const sign of [-1,1]){
+   loft(blue,[[462,sign*38,-69,1,2],[498,sign*35,-62,48,21,sign*8],
+     [550,sign*29,-59,58,21],[608,sign*24,-47,40,16]]);
+   line(red,3,[sign*74,553,-72],[sign*80,507,-68],[sign*38,461,-70],[sign*3,494,-80]);
+   line(gold,1.4,[sign*69,551,-77],[sign*73,509,-77],[sign*38,474,-81],[sign*6,498,-84]);
+ }
  for(const s of [-1,1]){
    const tip=s>0?447:459;
    const rows=[
@@ -173,11 +197,39 @@ export function createHeroModel(){
  }
  body.finish();
  const head=part('head',0,808,0,body.g);
- // Rounded jaw with a separate chin and cheek plane. Retain the eye-line at y=851.
- head.loft(skin,[[798,0,47,6,7],[802,0,39,19,21],[810,0,28,32,38],
-   [822,0,20,47,50],[838,0,13,60,60],[850,0,10,65,64],[873,0,6,68,67],
-   [902,0,2,68,62],[925,0,0,60,55],[946,0,0,30,35]],48);
-
+ // The lids and linework use the same profile as the underlying cheek.
+ const profile=[[798,4,50,6],[801,15,43,18],[808,29,31,34],[820,46,19,51],
+   [834,59,12,61],[845,64,8,66],[856,67,6,68],[872,69,4,69],
+   [897,70,1,68],[920,62,0,58],[943,39,0,36],[951,1,0,1]];
+ const sculpt=new T.CatmullRomCurve3(profile.map(([y,w,z,d])=>new V(w,z,d)));
+ function section(y){
+   const j=Math.max(0,profile.findLastIndex(row=>row[0]<=y));
+   const f=j===profile.length-1?0:(y-profile[j][0])/(profile[j+1][0]-profile[j][0]);
+   return sculpt.getPoint((j+f)/(profile.length-1));
+ }
+ function skinDepth(x,y){
+   const {x:w,y:z,z:d}=section(y);
+   const nose=4*Math.exp(-((x/5)**2+((y-838)/6)**2));
+   return z+d*Math.sqrt(Math.max(0,1-(x/w)**2))+nose;
+ }
+ head.paint(1);
+ {
+   const pts=[],tri=[],rgb=[];
+   for(let j=0;j<=51;j++){
+     const y=798+j*3, {x:w,y:z,z:d}=section(y);
+     for(let k=0;k<64;k++){
+       const a=k*Math.PI/32,x=w*Math.sin(a),front=Math.cos(a)>0;
+       pts.push(x,y,front?skinDepth(x,y):z+d*Math.cos(a));
+       const shadow=front?T.MathUtils.smoothstep(y,862,895):1;
+       const c=new T.Color(0xffdaca).lerp(new T.Color(0xe9a1a0),shadow*.62);
+       rgb.push(c.r,c.g,c.b);
+       const b=j*64+k,n=j*64+(k+1)%64;
+       if(j)tri.push(b-64,n-64,b,b,n-64,n);
+     }
+   }
+   head.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(tri),skin,rgb);
+ }
+ head.paint(0);
  head.g.position.y+=11;
  head.ball(rose,0,878,-25,72,65,70);
  head.ball(hair,0,888,-20,75,80,73);
@@ -207,12 +259,13 @@ export function createHeroModel(){
  // Keep facial detail in the existing head draw call. Two independent relative shapes.
  // Thin curved ribbons follow the face. Layer iris, lid, and lash by depth.
  // All are folded into the head mesh so the eyes share its morph targets.
+ head.paint(2);
  function ribbon(side, color, depth, sample, count=24){
    const vs=[], rgb=[], idx=[];
    for(let i=0;i<=count;i++){
      const [x,lo,hi]=sample(i/count);
      for(const y of [lo,hi]){
-       const z=74.6-.0078*x*x-.003*(y-851)**2+depth;
+       const z=skinDepth(x,y)+depth+.32;
        vs.push(side*x,y,z);
        const c=new T.Color(typeof color==='function'?color(x,y):color);
        rgb.push(c.r,c.g,c.b);
@@ -225,24 +278,24 @@ export function createHeroModel(){
  }
  function lid(x){
    const t=(x-9)/34;
-   return 850+5*t+8*Math.sin(t*Math.PI);
+   return 849+7*t+7*Math.sin(t*Math.PI);
  }
  const eyes=head.count();
  for(const s of [-1,1]){
-   ribbon(s,0xfff6f2,.25,t=>{
+   ribbon(s,0xfff9fa,.25,t=>{
      const x=9+34*t;
-     return [x,850+5*t-10*Math.sin(Math.PI*t),lid(x)];
+     return [x,849+7*t-9*Math.sin(Math.PI*t),lid(x)];
    });
    const oval=(color,z,x,y,w,h)=>ribbon(s,color,z,t=>{
      const a=t*Math.PI, u=x-w*Math.cos(a), v=h*Math.sin(a);
      return [u,y-v,Math.min(lid(u),y+v)];
    });
-   oval(0x211932,.55,24,851.3,9.1,10.8);
-   oval((x,y)=>y>854?0x30295e:y>849?0x4256a4:y>845?0x398bc1:0x699eca,.84,24,851.6,7.9,9.9);
-   oval(0x161635,1.1,24,853,4.3,6.8);
+   oval(0x211932,.55,23,851.3,9.5,10.6);
+   oval((x,y)=>y>854?0x30295e:y>849?0x4256a4:y>845?0x398bc1:0x76dafa,.84,23,851.6,8.3,9.7);
+   oval(0x161635,1.1,23,853,3.6,6.1);
    oval(0x88cfe9,1.3,24,844.5,3.4,1.1);
-   oval(0xfffcfa,1.6,24-s*4,856,2.55,2.25);
-   oval(0xfffafa,1.65,24+s*5,847,1.05,1.1);
+   oval(0xfffcfa,1.6,23-s*4,856,2.08,2.2);
+   oval(0xfffafa,1.65,23+s*5,847,1.05,1.1);
    ribbon(s,0x713851,.55,t=>[29+14*t,841.5+13*t*t,842+13*t*t+Math.sin(Math.PI*t)*.6]);
  }
  const lashes=head.count();
@@ -251,33 +304,44 @@ export function createHeroModel(){
      const x=9+39*t, y=lid(Math.min(43,x))+Math.max(0,x-43)*1.45;
      return [x,y-.6,y-.6+4.3*Math.sin(t*Math.PI)**.6*(.5+t)];
    });
-   ribbon(s,ink,2.2,t=>[36+11*t,858+4*t,861+t]);
+   ribbon(s,ink,2.2,t=>[37+10*t,857+5*t,860+2*t]);
+   ribbon(s,ink,2.2,t=>[39+6*t,856+2*t,858]);
    ribbon(s,0xb67177,1,t=>[13+23*t,864+3*t+3*Math.sin(t*Math.PI),864+3*t+4*Math.sin(t*Math.PI)]);
  }
  const brows=head.count();
  for(const s of [-1,1]){
    ribbon(s,0x88485d,1.9,t=>{
-     const y=870+5*t+3*Math.sin(Math.PI*t);
+     const y=868+7*t+3*Math.sin(Math.PI*t);
      return [10+32*t,y,y+2.6*Math.sin(Math.PI*t)**.5];
    });
  }
  const smile=head.count();
  ribbon(1,0x964650,.7,t=>{
-   const x=t*19-9, y=824+.017*x*x+.045*x;
+   const x=t*21-10, y=823+.014*x*x+.071*x;
    return [x,y,y+1.45*Math.sin(t*Math.PI)**.4];
  });
  const endFace=head.count();
- head.loft(0xffc5ad,[[836,0,73,1,1],[839,0,73,2.2,3],[847,0,72,1,2]],8);
+ ribbon(1,0xcc7a70,.5,t=>[t*2-1,836+t,836+t+1.4*Math.sin(t*Math.PI)]);
+ head.paint(0);
  // Tapered locks sweep from the parting. Interpolate each centre line and section.
  function lock(color,rows){
    const curve=new T.CatmullRomCurve3(rows.map(([y,x,z])=>new V(x,y,z)));
-   const rings=[];
-   for(let n=0;n<=16;n++){
-     const t=n/16, q=t*(rows.length-1), k=Math.min(rows.length-2,Math.floor(q));
-     const p=curve.getPoint(t), width=T.MathUtils.lerp(rows[k][3],rows[k+1][3],q-k);
-     rings.push([p.y,p.x,p.z,width,.56*width]);
+   const pts=[],uv=[],idx=[];
+   for(let n=0;n<=20;n++){
+     const t=n/20, q=t*(rows.length-1), k=Math.min(rows.length-2,Math.floor(q));
+     const p=curve.getPoint(t), w=T.MathUtils.lerp(rows[k][3],rows[k+1][3],q-k);
+     const dir=curve.getTangent(t), across=new V(dir.y,-dir.x,0).normalize();
+     const up=across.clone().cross(dir);
+     for(let i=0;i<=12;i++){
+       const a=i*Math.PI/6;
+       const point=p.clone().addScaledVector(across,w*Math.sin(a)).addScaledVector(up,w*.38*Math.cos(a));
+       pts.push(...point.toArray());uv.push(i/12,t);
+       const b=n*13+i;
+       if(n&&i)idx.push(b-14,b-13,b,b-14,b,b-1);
+     }
    }
-   head.loft(color,rings,14);
+   head.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3))
+     .setAttribute('uv',new T.Float32BufferAttribute(uv,2)).setIndex(idx),color);
  }
  head.loft(0xd6bacd,[[834,-62,35,6,11],[887,-61,37,16,23],[924,-43,34,22,23],[957,-6,20,10,14]],12);
  lock(0xd6bacd,[[679,-87,72,.3],[739,-74,69,11],[818,-70,52,14],[904,-59,36,15],[949,-21,27,8]]);
@@ -294,6 +358,13 @@ export function createHeroModel(){
  lock(hair,[[839,-50,69,.2],[882,-36,82,3],[930,-10,68,5],[952,8,42,3]]);
  lock(hair,[[863,-6,84,.2],[896,8,86,3],[928,19,68,4],[956,18,40,2]]);
  lock(hair,[[709,-57,94,.2],[766,-61,90,3],[849,-60,70,4],[902,-49,59,4]]);
+ // Short tapered layers break up the temple and follow the jaw.
+ for(const side of [-1,1]){
+   lock(hair,[[810,side*46,58,.2],[836,side*59,55,8],[875,side*63,51,13],[917,side*47,43,13],[949,side*21,35,4]]);
+   lock(hair,[[826,side*46,63,.2],[853,side*53,61,5],[890,side*54,58,7],[930,side*32,47,5]]);
+ }
+ lock(hair,[[855,-39,78,.1],[884,-17,85,4],[920,5,76,6],[960,16,30,2]]);
+ lock(hair,[[860,43,68,.1],[884,31,78,5],[920,24,74,4],[949,18,44,3]]);
  head.finish();
  const face=head.g.children[0], geo=face.geometry, vertices=geo.attributes.position;
  // Painted cheek and temple tones stay attached to the skin.
@@ -339,7 +410,7 @@ export function createHeroModel(){
      }
      return shape;
    });
-   // Permanent outward sweep keeps the loose corners clear of the heels.
+   // Rest sweep keeps loose panels apart and curves the ends of the ponytail.
    for(let i=0;i<points.count;i++){
      const t=T.MathUtils.clamp(-points.getY(i)/length,0,1);
      points.setX(i,points.getX(i)+side*reach*t*t);
@@ -379,13 +450,13 @@ export function createHeroModel(){
  // Tied fan of blade-shaped locks. The ends separate, the roots stay gathered.
  for(let i=-5;i<=5;i++){
    const u=i/5, span=Math.abs(u);
-   const tip=733+112*span+19*Math.sin(i*4);
+   const tip=727+98*span+19*Math.sin(i*4);
    const curve=new T.CatmullRomCurve3([
-     new V(26,947,-46),new V(25+u*29,984-span*7,-88),
-     new V(34+u*62,962+span*9,-134),
+     new V(26,947,-46),new V(25+u*29,985-span*18+6*Math.cos(i*3),-88),
+     new V(34+u*54,967-span*22+10*Math.sin(i*4),-134),
      new V(46+u*79,890+span*24,-151-13*Math.cos(i*3)),
      new V(67+u*85,tip+45,-155+18*Math.sin(i*4)),
-     new V(49+u*101,tip,-129+23*Math.sin(i*4))
+     new V(79+u*92,tip,-148+23*Math.sin(i*4))
    ]);
    const mesh=new T.TubeGeometry(curve,24,1,10,false), attr=mesh.attributes.position;
    const rgb=[];
@@ -398,37 +469,30 @@ export function createHeroModel(){
        const c=new T.Color(i%3===0?0xd6bacd:hair);
        c.multiplyScalar(.69+.27*(1-t)+.11*Math.cos(2*Math.PI*k/10)+.13*Math.sin(3.14*t));
        rgb.push(c.r,c.g,c.b);
-       point.multiplyScalar(radius).add(center);
+       point.multiplyScalar(radius);
+       point.z*=.58;
+       point.add(center);
        attr.setXYZ(idx,point.x,point.y,point.z);
      }
    }
    tuft.add(mesh,hair,rgb);
  }
- // Three swept comb teeth with a vermilion inlay.
- for(let j=0;j<3;j++){
-   const rootX=25+12*j;
-   const ridge=[new V(rootX,933,36),new V(34+22*j,960-8*j,40),
-     new V(11+37*j,994-16*j,33),new V(-32+64*j,985-5*j,24)];
-   if(j===1) ridge[3].set(10,1024,20);
-   const curve=new T.CatmullRomCurve3(ridge);
-   const pts=[],idx=[],stripe=[];
-   for(let k=0;k<=16;k++){
-     const t=k/16, center=curve.getPoint(t), tangent=curve.getTangent(t);
-     const width=17*Math.sin(t*Math.PI)**.85;
-     const across=new V(tangent.y,-tangent.x,0).normalize();
-     for(const a of [-1,0,1]){
-       const v=center.clone().addScaledVector(across,width*a);
-       if(!a){v.z+=.36*width; stripe.push(v.toArray());}
-       pts.push(...v.toArray());
-     }
-     if(k) for(let a=0;a<2;a++){
-       const v=k*3+a; idx.push(v-3,v-2,v,v,v-2,v+1);
-     }
-   }
-   tuft.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(idx),ink);
-   tuft.line(red,2.6,...stripe.slice(1,12));
+ // Lacquered floral comb, angled pins and small gold stamens at the tie.
+ for(const s of [-1,1]){
+   tuft.line(gold,2.1,[37,947,-4],[62,965,1],[88,997+s*13,0]);
+   tuft.ball(red,88,997+s*13,0,4,6,4,-.55);
  }
+ for(let j=0;j<8;j++){
+   const a=j*Math.PI/4+.18, x=Math.sin(a),y=Math.cos(a);
+   tuft.ball(wine,48+17*x,950+17*y,20,11,22,7,-a);
+   tuft.ball(red,48+13*x,950+13*y,26,8,16,6,-a);
+   tuft.ball(gold,48+9*x,950+9*y,33,1.7,4,2,-a);
+ }
+ tuft.ball(gold,48,950,33,8,8,5);
+ tuft.ball(0x23aea9,48,950,38,5,5,3);
+ // The ornament stays anchored while the hair tips trail changes of direction.
  tuft.finish();
+ drape(tuft.g,1,232,17);
  for(const s of [-1,1]){
    const side=s<0?'R':'L';
    const leg=part('thigh'+side,s*44,521);
@@ -463,14 +527,22 @@ export function createHeroModel(){
    tail.finish();
    drape(tail.g,s,476,48);
    const arm=part('arm'+side,s*87,755,0,body.g);
-   // A single flared shoulder plate, open at the inner arm.
-   arm.loft(blue,[[603,s*151,16,38,39],[652,s*139,7,39,40],[708,s*109,0,26,32]]);
-   arm.loft(wine,[[687,s*112,0,44,44,-12*s],[701,s*109,0,39,40,-7*s],[739,s*98,0,36,37,11*s]]);
-   for(const [h,x,w,tilt] of [[687,112,44,-12],[737,98,37,11]])
-     arm.loft(gold,[[h,s*x,0,w+1,w+1,tilt*s],[h+3,s*x,0,w+1,w+1,tilt*s]]);
-   for(let j=0;j<5;j++){
-     const a=j*2*Math.PI/5;
-     arm.ball(gold,s*89+6*Math.cos(a),721+6*Math.sin(a),33,4,4,2);
+   // Gathered sleeve with overlapping lacquer bands following the deltoid.
+   arm.loft(blue,[[598,s*151,16,36,38],[635,s*145,11,40,40],
+     [671,s*128,4,38,38],[704,s*111,1,34,35],[729,s*102,0,29,30]]);
+   arm.loft(wine,[[678,s*121,1,41,42,-8*s],[706,s*111,0,41,41,-7*s],
+     [729,s*101,0,37,38,-6*s],[741,s*96,0,29,32,-5*s],[746,s*94,0,24,26,-5*s]]);
+   for(let j=0;j<3;j++){
+     const x=s*(121-6*j), y=679+15*j;
+     arm.loft(j===2?red:dark,[[y,x,1,43,44,-8*s],[y+12,x-4*s,0,42,43,-8*s]]);
+     arm.loft(gold,[[y,x,1,44,45,-8*s],[y+2,x,1,44,45,-8*s]]);
+   }
+   for(const z of [-1,1]){
+     for(let j=0;j<5;j++){
+       const a=j*2*Math.PI/5;
+       arm.ball(gold,s*108+6*Math.sin(a),716+6*Math.cos(a),z*43,3,6,2,-a);
+     }
+     arm.ball(red,s*108,716,z*45,4,4,2);
    }
    arm.finish();
    const fore=part('foreArm'+side,s*151,620,16,arm.g);
@@ -552,7 +624,7 @@ export function createHeroModel(){
      const u=row/12, y=46+u*355, z=63+35*(1-u)**2;
      const taper=Math.min(1,u*10);
      for(const [k,[a,b,color]] of profile.entries()){
-       positions.push(s*218+b*11*taper,y,z+a*(17+6*u)*taper);
+       positions.push(s*218+b*5*taper,y,z+a*(12+3*u)*taper);
        colors.push(...new T.Color(color).toArray());
        if(row){
          const i=row*8+k, j=row*8+(k+1)%8;

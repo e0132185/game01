@@ -134,6 +134,14 @@ export function makeHeroModel() {
     lean = ease(lean, act === 'hurt' ? -0.38 * (1 - actT / ACTS.hurt) : act === 'win' || act === 'pose' ? -0.06 : 0, 25, dt);
     J.body.rotation.x = P.dead ? 0 : run * 0.18 * (1 - swing) + dash * 0.25 + lean;
     J.body.rotation.y = twist;
+    // Keep the gaze on the target as the upper body winds into the slash.
+    if (!P.dead) {
+      J.head.rotation.y -= twist * .64;
+      J.head.rotation.x -= run * .12 + dash * .14;
+      J.head.rotation.z = clamp(-yawRate * .014, -.11, .11);
+    } else {
+      J.head.rotation.z = 0;
+    }
     // 斬撃・回避中は歩行位相が止まるため、脚を構えに戻す。
     stride = ease(stride, P.moving && !P.dead && !dash && !swing ? 1 : 0, 16, dt);
     for (const side of ['R', 'L']) {
