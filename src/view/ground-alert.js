@@ -11,7 +11,7 @@ export function createGroundAlert(scene, warning) {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0.55); shape.lineTo(0.42, -0.05); shape.lineTo(0.17, -0.05); shape.lineTo(0.17, -0.4);
   shape.lineTo(-0.17, -0.4); shape.lineTo(-0.17, -0.05); shape.lineTo(-0.42, -0.05); shape.closePath();
-  const geo = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+  const geo = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).rotateY(Math.PI); // 先端を +Z、表を上へ
   const arrows = Array.from({ length: MAX }, () => {
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false });
     const edge = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
