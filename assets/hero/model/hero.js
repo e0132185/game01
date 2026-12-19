@@ -57,7 +57,7 @@ export function createHeroModel(){
      geo.computeVertexNormals();
      g.add(new T.Mesh(geo,material));
    }
-   return {g,loft,ball,line,finish,add};
+   return {g,loft,ball,line,finish,add,count:()=>pos.length/3};
  }
  const body=part('body',0,590), {loft,ball,line}=body;
  loft(blue,[[580,0,0,52,42],[650,0,0,53,44],[717,0,6,77,61],[747,0,-3,72,57],[779,0,-7,42,38]]);
@@ -91,23 +91,69 @@ export function createHeroModel(){
    head.ball(skin,s*65,846,5,12,17,10);
    head.ball(gold,s*70,828,14,4,5,4);
    head.ball(red,s*70,815,14,6,11,6);
-   const a=s*25;
-   head.ball(0xfffafa,a,852,68,14,9,5,s*.13);
-   head.ball(0x34568d,a,852,72,7,9,3);
-   head.ball(0x161736,a,854,74,4,6,2);
-   head.ball(0xffffff,a-2,856,76,2,2,1);
-   head.line(ink,2.2,[s*12,856,73],[a,861,73],[s*41,861,64]);
-   head.line(0x935768,1.5,[s*12,870,73],[a,875,68],[s*38,875,60]);
  }
- head.line(0xa35154,1.2,[-10,824,68],[0,822,69],[10,825,68]);
+ // Keep facial detail in the existing head draw call. Two independent relative shapes.
+ const eyes=head.count();
+ for(const s of [-1,1]){
+   const a=s*25;
+   head.ball(0xfff8f4,a,851,67,15,9,5,s*.15);
+   head.ball(0x202244,s*24,851,71,8.6,9.7,3);
+   head.ball(0x4367b3,s*24,850,72,7.1,8,3);
+   head.ball(0x65cbee,s*24,847,73,5.8,4.1,2.7);
+   head.ball(0x171735,s*24,853,74,4.4,6.3,2);
+   head.ball(0xffffff,s*24-3,856,76,2.7,2.4,1);
+   head.ball(0xf5fbff,s*24+3,848,76,1.1,1.1,.6);
+ }
+ const lashes=head.count();
+ for(const s of [-1,1]){
+   head.line(ink,2.1,[s*10,855,74],[s*21,861,76],[s*33,862,71],[s*41,861,64],[s*46,864,58]);
+   head.line(ink,1.1,[s*33,861,71],[s*39,858,67],[s*42,854,63]);
+ }
+ const brows=head.count();
+ for(const s of [-1,1]){
+   head.line(0x894e65,1.6,[s*12,871,74],[s*25,875,70],[s*40,874,62]);
+ }
+ const smile=head.count();
+ head.line(0x9b4852,1.2,[-11,826,71],[-3,823,72],[5,823,72],[11,825,71]);
+ const endFace=head.count();
  head.ball(skin,0,839,73,3,4,3);
  // Swept fringe, single side lock and comb.
- for(let i=-3;i<=3;i++){
-   const a=i*19;
-   head.loft(hair,[[i===-3?824:865+Math.abs(i)*3,a-18,74-Math.abs(i)*6,1,1],[898,a,72-i*i*3,19,11],[936,a*.7+10,47,21,17],[960,15,13,8,7]],12);
+ // Uneven swept bangs, with a clear opening around the eyes.
+ for(const [x,y,z,b,w] of [[-63,819,53,-56,12],[-53,853,63,-38,17],[-33,869,76,-19,18],[-20,882,79,0,16],[1,868,78,16,13],[42,880,65,33,15],[62,839,46,53,15]]){
+   head.loft(hair,[[y,x,z,.6,.6],[y+(907-y)*.53,x*.65+b*.35,z+2,w*.67,7],[907,b,75-b*b*.009,w,12],[939,b*.65+9,48,w+3,16],[961,14,15,8,7]],12);
  }
  head.loft(hair,[[669,-74,77,1,1],[739,-66,72,12,8],[820,-68,54,14,11],[900,-61,33,17,18]]);
  head.finish();
+ const face=head.g.children[0], geo=face.geometry, vertices=geo.attributes.position;
+ const blink=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
+ const focus=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
+ for(let i=eyes;i<endFace;i++){
+   const x=Math.abs(vertices.getX(i)), y=vertices.getY(i)+808;
+   if(i<lashes){
+     blink.setXYZ(i,0,849-y,-12);
+   }else if(i<brows){
+     blink.setY(i,850+.009*(x-23)**2-y+(y-860)*.55);
+     focus.setY(i,-2.5+.09*(x-22));
+   }else if(i<smile){
+     focus.setY(i,(x-30)*.4);
+   }else{
+     focus.setY(i,-.023*x*x);
+   }
+ }
+ geo.morphTargetsRelative=true;
+ geo.morphAttributes.position=[blink,focus];
+ face.updateMorphTargets();
+ // Absolute simulation time. Keep animations deterministic across pause and retry.
+ function express(seconds,{dead=false,moving=false,swing=0,dash=0}={}){
+   const attack=swing>0||dash>0, idle=!dead&&!moving&&!attack;
+   const phase=seconds%7.3, d=Math.min(Math.abs(phase-2.4),Math.abs(phase-5.7));
+   face.morphTargetInfluences[0]=dead?1:attack?0:T.MathUtils.smoothstep(.11-d,0,.09);
+   face.morphTargetInfluences[1]=dead||attack?1:0;
+   const breath=idle?Math.sin(seconds*2.1):0;
+   body.g.position.y=body.g.userData.pivot.y+breath*3;
+   head.g.rotation.x=dead ? .12 : attack ? .07:breath*.025;
+   head.g.rotation.y=idle ? .08*Math.sin(seconds*1.1):0;
+ }
  const tuft=part('ponytail',27,955,-45,head.g);
  for(let i=-3;i<=3;i++){
    const a=i*19;
@@ -187,7 +233,7 @@ export function createHeroModel(){
    sword.g.rotation.z=s*.265;
    sword.finish();
  }
- return {root,joints,dispose(){
+ return {root,joints,express,dispose(){
    root.traverse(obj=>obj.geometry?.dispose());
    material.dispose();
  }};
