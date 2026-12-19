@@ -63,6 +63,6 @@ document.querySelector('#pose').onclick=e=>{
 };
 document.querySelector("#zoom").onclick=e=>{closeUp=!closeUp;e.target.textContent=closeUp?"全身":"顔を拡大";resize();};
 document.querySelector("#focus").onclick=e=>{focused=!focused;e.target.textContent=focused?"待機の表情":"戦闘の表情";};
-renderer.setAnimationLoop(ms=>{express(ms*.001,{swing:Number(focused)});draw();});
+renderer.setAnimationLoop(ms=>{express(ms*.001,{swing:Number(focused),moving:active});draw();});
 </script>
 </html>
