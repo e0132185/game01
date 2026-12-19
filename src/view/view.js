@@ -13,6 +13,7 @@ import { createGroundAlert } from './ground-alert.js';
 import { createShowcase } from './showcase.js';
 import { createLockMarker } from './lock-marker.js';
 import { addStageProps } from './stage-props.js';
+import { createAutoResolution } from './perf.js';
 import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import { makeProjectile, syncProjectile } from './projectile.js';
@@ -26,6 +27,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
   const { renderer, scene, cam, petals, sky, hideObstructions } = createScene(stage, fxCfg, combatCfg.arena);
   addStageProps(scene, combatCfg.arena); // 岩（#71）
   preloadMonsters(); // 敵の CC0 モデル（#71）。読み込み前に出た敵は従来の見た目のまま
+  const autoRes = createAutoResolution(renderer, Math.min(devicePixelRatio, fxCfg.pixelRatioMax)); // 重いときは解像度を自動で下げる
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
@@ -274,7 +276,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
 
   // 毎フレーム呼ぶ。dt は実時間。
   function frame(dt) {
-    T += dt;
+    T += dt; autoRes(dt);
     const ts = world ? world.timeScale : 1;
     const cx = world ? world.player.x : 0, cz = world ? world.player.z : 0;
     petals.update(dt, T, cx, cz);

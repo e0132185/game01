@@ -40,7 +40,9 @@ export function makeMonster(kind, scaleOfKind) {
   const g = new THREE.Group(), body = cloneSkinned(src.scene), mats = [];
   body.traverse(o => {
     if (!o.isMesh) return;
-    o.material = o.material.clone(); // 被弾の光り方を個体ごとに
+    // 軽量化：PBR（MeshStandard）をスマホで軽い Lambert に置き換える。色・テクスチャはそのまま。個体ごとに作るので被弾の光り方も個別
+    const src = o.material;
+    o.material = new THREE.MeshLambertMaterial({ color: src.color, map: src.map, transparent: src.transparent, opacity: src.opacity, side: src.side, alphaTest: src.alphaTest });
     if (o.material.emissive) mats.push(o.material);
     o.frustumCulled = false; // スキンの境界がずれて消えないように
   });
