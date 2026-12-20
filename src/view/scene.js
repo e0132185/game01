@@ -1,5 +1,6 @@
 // レンダラー・ライト・境内の背景・桜の花びら。THREE は ES Modules（r187）。
 import * as THREE from 'three';
+import { courtyard, paintMap, petal } from './courtyard.js';
 import { makeSky } from './sky.js';
 const PI = Math.PI;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -7,11 +8,20 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export const M = c => new THREE.MeshLambertMaterial({ color: c });
 export const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
 export const addM = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }, o || {}));
-const shM = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.65, depthWrite: false });
+const shM = new THREE.MeshBasicMaterial({ color: 0x10091c, transparent: true, opacity: 0.85, depthWrite: false });
+function shadowMap(c) {
+  const fade = c.createRadialGradient(32,32,0,32,32,32);
+  fade.addColorStop(0, '#fff');
+  fade.addColorStop(.48, 'rgba(255,255,255,.78)');
+  fade.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = fade;
+  c.fillRect(0,0,64,64);
+}
 const shG = new THREE.CircleGeometry(1, 20);
-export function shadow(r) { const m = new THREE.Mesh(shG, shM); m.rotation.x = -PI / 2; m.position.y = 0.03; m.scale.setScalar(r); return m; }
+export function shadow(r) { const m = new THREE.Mesh(shG, shM); m.rotation.x = -PI / 2; m.position.y = 0.03; m.scale.setScalar(r*1.38); return m; }
 
 export function createScene(stage, fxCfg, ARENA) {
+  shM.map ??= paintMap(64, shadowMap);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -51,7 +61,7 @@ function buildShrine(scene, ARENA) {
   }
   const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
   const g1 = new THREE.Mesh(new THREE.CircleGeometry(90, 48), M(0x1f2a1c)); g1.rotation.x = -PI / 2; scene.add(g1);
-  const g2 = new THREE.Mesh(new THREE.CircleGeometry(ARENA + 1, 64), M(0x4d4842)); g2.rotation.x = -PI / 2; g2.position.y = 0.01; scene.add(g2);
+  const g2 = new THREE.Mesh(new THREE.CircleGeometry(ARENA + 1, 64), new THREE.MeshLambertMaterial({ map: courtyard(ARENA+1) })); g2.rotation.x = -PI / 2; g2.position.y = 0.01; scene.add(g2);
   const rope = new THREE.Mesh(new THREE.TorusGeometry(ARENA + 0.2, 0.1, 6, 120), M(0xdccb98)); rope.rotation.x = PI / 2; rope.position.y = 0.45; scene.add(rope);
   for (let i = 0; i < 36; i++) { const a = i / 36 * PI * 2, s = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.5), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.position.set(Math.cos(a) * (ARENA + 0.2), 0.15, Math.sin(a) * (ARENA + 0.2)); s.rotation.y = -a + PI / 2; scene.add(s); }
   for (let i = 0; i < 9; i++) add(box(2.4, 0.08, 1.7, 0x77706a), 0, 0.05, -ARENA - 1 - i * 2);
@@ -99,7 +109,7 @@ function createPetals(scene, PN) {
   const pos = new Float32Array(PN * 3);
   for (let i = 0; i < PN; i++) { pos[i * 3] = rnd(-30, 30); pos[i * 3 + 1] = rnd(0, 15); pos[i * 3 + 2] = rnd(-30, 30); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffc6dc, size: 0.2, transparent: true, opacity: 0.9 })));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ map: paintMap(64, petal), depthWrite: false, color: 0xffc6dc, size: 0.24, transparent: true, opacity: 0.9 })));
   return {
     update(dt, T, cx, cz) {
       const a = geo.attributes.position.array;
