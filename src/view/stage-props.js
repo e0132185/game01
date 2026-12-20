@@ -1,5 +1,6 @@
 // ステージの飾り：Quaternius の CC0 の岩・茂み（assets/third_party/quaternius/nature、#72）を土俵の外に置く（#71）。
 // 読み込みは非同期で、失敗しても遊ぶのには影響しない。位置は固定の乱数で毎回同じにする。
+import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const BASE = 'assets/third_party/quaternius/nature/';
@@ -29,6 +30,8 @@ export function addStageProps(scene, ARENA) {
   for (const p of PROPS) {
     const pos = Array.from({ length: p.n }, place).filter(Boolean), sizes = pos.map(() => p.s[0] + r() * (p.s[1] - p.s[0])), rots = pos.map(() => r() * Math.PI * 2);
     loader.load(BASE + p.file, gltf => {
+      // 軽量化：岩も Lambert に置き換え、影の計算をしない
+      gltf.scene.traverse(o => { if (o.isMesh) { const m = o.material; o.material = new THREE.MeshLambertMaterial({ color: m.color, map: m.map }); } });
       pos.forEach(([x, z], i) => {
         const o = i ? gltf.scene.clone() : gltf.scene;
         o.position.set(x, 0, z); o.rotation.y = rots[i]; o.scale.setScalar(sizes[i]);
