@@ -3,6 +3,7 @@
 // view.js との約束は hero.js と同じ { g, arm, update(dt, P), reset() }。
 // view.js は arm.rotation を斬撃で回すが、このモデルは刀身が局所 −Y で向きが違うため、
 // arm は姿勢の受け口（シーンに置かない空のグループ）にして、実際の腕は P から直接動かす。
+import { legPose } from './hero-legs.js';
 import { shadow } from './scene.js';
 import { createHeroModel } from '../../assets/hero/model/hero.js';
 import * as THREE from 'three';
@@ -29,16 +30,18 @@ export function makeHeroModel() {
   const arm = new THREE.Group(); // view.js の受け口（見た目には使わない）
 
   // 腕の姿勢（x：負で前へ上がる、y：振りの向き、z：体へ寄せる、sx：刀の前への傾き）
-  // 構え：腕は脇へ自然に下ろし、二刀の切っ先は後ろ下へ流す。腕に肘がないため、前へ伸ばす構えは不自然になる（#46・#56）
+  // 構え：腕は脇へ自然に下ろし、二刀の切っ先は後ろ下へ流す
   const STANCE = { x: -0.15, z: 0.22, sx: -0.35, twist: 0 }; // 走り・斬撃中の反対の手：順手で切っ先をやや前下へ（逆手に見えないように）
   const rest = () => ({ x: STANCE.x, y: 0, z: STANCE.z, sx: STANCE.sx });
-  // 立ち止まったときの構え（ユーザー感想「棒立ち」）：右足を前に腰を落とし、体を半身にして、
-  // 二刀の切っ先を胸の前で寄せる（逆手に見える持ち方は避ける）
+  // 左右の切っ先を外へ流す。顔と胴の正面に刀を重ねない。
   const READY = {
-    R: { x: -0.2, y: 0.45, z: 0.05, e: -0.95, sx: -1.25 }, L: { x: -0.15, y: -0.4, z: 0.05, e: -0.85, sx: -1.1 }, twist: 0.2,
-    thighR: -0.3, shinR: 0.3, thighL: 0.2, shinL: 0.35, drop: 0.05,
+    R: { x: -.16, y: -.38, z: .03, e: -.35, sx: -.34 },
+    L: { x: .18, y: .18, z: .17, e: -.44, sx: -.42 },
+    twist: .12,
+    footR: 0.14, footL: -0.20,
   };
-  let readyK = 0;
+  let stride = 0;
+  for (const side of ['R', 'L']) J['thigh' + side].rotation.order = 'ZXY';
   const ELBOW = -0.35; // 目標に肘の指定がないとき、軽く曲げておく（伸びきった腕は硬く見える）
   const pose = { R: rest(), L: rest() };
   let twist = 0;
@@ -124,7 +127,7 @@ export function makeHeroModel() {
       A.rotation.set(P.dead ? 0 : p.x, P.dead ? 0 : p.y, P.dead ? 0 : side * p.z);
       if (J['foreArm' + s]) J['foreArm' + s].rotation.x = P.dead ? 0 : p.e;
       // 刀：振るときは刀身を腕の延長にそろえ、構えでは切っ先を前下へ
-      J['sword' + s].rotation.set(P.dead ? 0 : p.sx, 0, swordRest[s] * (swing ? 0.3 : 0.6));
+      J['sword' + s].rotation.set(P.dead ? 0 : p.sx, 0, swordRest[s] * (swing ? 0.3 : P.moving ? 2.4 : 0.85));
     }
     twist = ease(twist, P.dead ? 0 : tg.twist, tg.snap ? 30 : 8, dt);
 
@@ -133,19 +136,39 @@ export function makeHeroModel() {
     lean = ease(lean, act === 'hurt' ? -0.38 * (1 - actT / ACTS.hurt) : act === 'win' || act === 'pose' ? -0.06 : 0, 25, dt);
     J.body.rotation.x = P.dead ? 0 : run * 0.18 * (1 - swing) + dash * 0.25 + lean;
     J.body.rotation.y = twist;
-    // 脚：腿は前後に、膝は後ろへ蹴り上げる側で深く曲げる。止まっているときは少し膝を緩めて重心を落とす
-    const moving = P.moving && !P.dead && !dash, ph = P.walk, amp = moving ? 0.3 + 0.22 * Math.min(1, run) : 0;
-    const legR = Math.sin(ph), legL = Math.sin(ph + PI);
-    // 立ち止まると構えの脚へなめらかに移る
-    readyK = ease(readyK, !moving && !P.dead && !dash && P.swing <= 0 ? 1 : 0, 8, dt);
-    const mix = (a, b) => a + (b - a) * readyK;
-    J.thighR.rotation.x = mix(-legR * amp, READY.thighR); J.thighL.rotation.x = mix(-legL * amp, READY.thighL);
-    J.shinR.rotation.x = mix(moving ? Math.max(0, Math.cos(ph)) * amp * 1.2 + 0.05 : 0.05, READY.shinR);
-    J.shinL.rotation.x = mix(moving ? Math.max(0, Math.cos(ph + PI)) * amp * 1.2 + 0.05 : 0.05, READY.shinL);
-    inner.position.y = P.dead ? inner.position.y : -READY.drop * readyK;
-    // 足首：腿とすねの傾きを打ち消して、足裏を地面と平行に（#70）
-    for (const S of ['R', 'L']) if (J['ankle' + S]) J['ankle' + S].rotation.x = P.dead ? 0 : -(J['thigh' + S].rotation.x + J['shin' + S].rotation.x);
-
+    // Keep the gaze on the target as the upper body winds into the slash.
+    if (!P.dead) {
+      J.head.rotation.y -= twist * .88;
+      J.head.rotation.x -= run * .12 + dash * .14;
+      J.head.rotation.z = clamp(-yawRate * .014, -.11, .11);
+    } else {
+      J.head.rotation.z = 0;
+    }
+    // 斬撃・回避中は歩行位相が止まるため、脚を構えに戻す。
+    stride = ease(stride, P.moving && !P.dead && !dash && !swing ? 1 : 0, 16, dt);
+    const restWeight = (1 - stride) * (P.dead ? 0 : 1);
+    const breath = Math.sin(t * 2.1) * .012;
+    J.body.rotation.z = restWeight * (.066 + breath);
+    J.head.rotation.z -= restWeight * (.105 + breath);
+    for (const side of ['R', 'L']) {
+      const thigh = J['thigh' + side], shin = J['shin' + side], ankle = J['ankle' + side];
+      const roll = .164 * restWeight;
+      thigh.rotation.z = side === 'R' ? -roll : roll;
+      ankle.rotation.z = -thigh.rotation.z;
+      if (P.dead) {
+        thigh.rotation.x = shin.rotation.x = ankle.rotation.x = 0;
+        continue;
+      }
+      const phase = P.walk + (side === 'R' ? 0 : PI);
+      const guard = READY['foot' + side] * (1 - stride);
+      const pose = legPose(phase, stride, guard, model.root.scale.y * HERO_MODEL_SCALE,
+        -shin.position.y, -ankle.position.y, ankle.position.z, roll, Math.abs(shin.position.x + ankle.position.x));
+      thigh.rotation.x = pose.thigh;
+      shin.rotation.x = pose.shin;
+      ankle.rotation.x = pose.ankle;
+      inner.position.y = 0.01 - model.root.scale.y * HERO_MODEL_SCALE - pose.drop; // 石畳の高さと靴底の原点差（1単位）
+    }
+    model.followLegs();
     // 袖：腕を上げても下へ垂れるよう打ち消し、腕の速さ・走り・旋回で遅れて翻る
     for (const s of ['R', 'L']) {
       const ax = J['arm' + s].rotation.x + (J['foreArm' + s]?.rotation.x || 0), av = (ax - prevArm[s]) / dt; prevArm[s] = ax; // 袖は前腕の子：上腕＋肘の角度を打ち消す
@@ -165,14 +188,15 @@ export function makeHeroModel() {
 
   // 再戦・リセット時：揺れもの・腕・脚を作った直後の姿勢へ戻す
   function reset() {
-    ready = false; t = 0; px = pz = pyaw = 0; prevArm = { R: 0, L: 0 }; readyK = 0;
+    ready = false; t = 0; px = pz = pyaw = 0; prevArm = { R: 0, L: 0 }; stride = 0;
     inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0);
     model.express?.(0);
     const all = [sleeves.R.x, sleeves.R.z, sleeves.L.x, sleeves.L.z, sashes.R, sashes.L, tail.x, tail.z];
     for (const sp of all) { sp.a = 0; sp.v = 0; }
     pose.R = rest(); pose.L = rest(); twist = 0; act = null; actT = 0; still = 0; lean = 0;
     for (const n of ['body', 'head', 'ponytail', 'thighR', 'thighL', 'shinR', 'shinL', 'sashR', 'sashL', 'armR', 'armL', 'sleeveR', 'sleeveL', 'foreArmR', 'foreArmL', 'ankleR', 'ankleL']) J[n]?.rotation.set(0, 0, 0);
+    model.followLegs();
     J.swordR.rotation.set(0, 0, swordRest.R); J.swordL.rotation.set(0, 0, swordRest.L);
   }
-  return { g, arm, update, reset, act: playAct, joints: J, ownFall: true };
+  return { g, arm, update, reset, ownStride: true, act: playAct, joints: J, ownFall: true };
 }
