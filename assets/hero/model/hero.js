@@ -211,8 +211,8 @@ export function createHeroModel(){
  body.finish();
  const head=part('head',0,808,0,body.g);
  // The lids and linework use the same profile as the underlying cheek.
- const profile=[[793,2,50,6],[796,9,43,18],[808,22,31,34],[820,35,19,51],
-   [834,48,12,61],[845,57,8,66],[856,64,6,68],[872,69,4,69],
+ const profile=[[798,2,50,6],[801,11,43,18],[808,24,31,34],[820,41,19,51],
+   [834,55,12,61],[845,63,8,66],[856,67,6,68],[872,69,4,69],
    [897,70,1,68],[920,62,0,58],[943,39,0,36],[951,1,0,1]];
  const sculpt=new T.CatmullRomCurve3(profile.map(([y,w,z,d])=>new V(w,z,d)));
  function section(y){
@@ -220,21 +220,37 @@ export function createHeroModel(){
    const f=j===profile.length-1?0:(y-profile[j][0])/(profile[j+1][0]-profile[j][0]);
    return sculpt.getPoint((j+f)/(profile.length-1));
  }
+ // Face and expression ribbons share a surface, including the recessed eye sockets.
+ function mound(x,y,cx,cy,rx,ry){
+   return Math.exp(-(((x-cx)/rx)**2+((y-cy)/ry)**2));
+ }
  function skinDepth(x,y){
-   const {x:w,y:z,z:d}=section(y);
-   const nose=5*Math.exp(-((x/5)**2+((y-838)/6)**2));
-   return z+d*Math.sqrt(Math.max(0,1-(x/w)**2))+nose;
+   const {x:w,y:z,z:d}=section(y), u=Math.abs(x);
+   const arc=Math.sqrt(Math.max(0,1-(x/w)**2));
+   const orbit=-3.6*mound(u,y,25,852,17,9)+1.4*mound(u,y,24,866,22,7);
+   const cheek=2.6*mound(u,y,36,840,15,8)-2.5*mound(u,y,34,823,13,11);
+   const nose=3.6*mound(u,y,0,847,6,15)+4.8*mound(u,y,0,838,5.5,5);
+   const lips=2.3*mound(u,y,0,824,13,6)-1.1*mound(u,y,0,816,10,3);
+   return z+d*arc+arc*arc*(orbit+cheek+nose+lips);
  }
  head.paint(1);
  {
    const pts=[],tri=[],rgb=[];
-   for(let j=0;j<=41;j++){
-     const y=793+j*158/41, {x:w,y:z,z:d}=section(y);
+   for(let j=0;j<=46;j++){
+     const y=798+j*153/46, {x:w,y:z,z:d}=section(y);
      for(let k=0;k<48;k++){
-       const a=k*Math.PI/24,x=w*Math.sin(a),front=Math.cos(a)>0;
+       // Concentrate the existing rings around the nose and mouth.
+       const phi=k*Math.PI/24, a=phi-.53*Math.sin(phi);
+       const x=w*Math.sin(a),front=Math.cos(a)>0;
        pts.push(x,y,front?skinDepth(x,y):z+d*Math.cos(a));
        const shadow=front?T.MathUtils.smoothstep(y,862,895):1;
        const c=new T.Color(0xffdaca).lerp(new T.Color(0xe9a1a0),shadow*.62);
+       if(front){
+         const u=Math.abs(x);
+         const shade=.18*mound(u,y,24,857,20,10)+.09*mound(u,y,2,834,5,3)
+                    +.11*mound(u,y,0,818,9,3)+.09*mound(u,y,42,824,14,12);
+         c.lerp(new T.Color(0x9a4c59),shade);
+       }
        rgb.push(c.r,c.g,c.b);
        const b=j*48+k,n=j*48+(k+1)%48;
        if(j)tri.push(b-48,n-48,b,b,n-48,n);
@@ -278,7 +294,8 @@ export function createHeroModel(){
    for(let i=0;i<=count;i++){
      const [x,lo,hi]=sample(i/count);
      for(const y of [lo,hi]){
-       const z=skinDepth(x,y)+depth+.32;
+       const eyeSurface=y>=840&&y<=863&&x>=9;
+       const z=(eyeSurface?Math.max(skinDepth(x,y),skinDepth(x,852)+3.4):skinDepth(x,y))+depth+.32;
        vs.push(side*x,y,z);
        const c=new T.Color(typeof color==='function'?color(x,y):color);
        rgb.push(c.r,c.g,c.b);
@@ -395,8 +412,8 @@ export function createHeroModel(){
    const x=Math.abs(vertices.getX(i)), y=vertices.getY(i)+808;
    if(vertices.getZ(i)<25||x>65||y>898) continue;
    const flush=Math.exp(-(((x-37)/18)**2+((y-838)/10)**2));
-   tint.setY(i,tint.getY(i)*(1-.23*flush));
-   tint.setZ(i,tint.getZ(i)*(1-.11*flush));
+   tint.setY(i,tint.getY(i)*(1-.13*flush));
+   tint.setZ(i,tint.getZ(i)*(1-.06*flush));
  }
  const blink=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
  const focus=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
