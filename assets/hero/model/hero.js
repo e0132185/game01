@@ -211,8 +211,8 @@ export function createHeroModel(){
  body.finish();
  const head=part('head',0,808,0,body.g);
  // The lids and linework use the same profile as the underlying cheek.
- const profile=[[798,4,50,6],[801,15,43,18],[808,29,31,34],[820,46,19,51],
-   [834,59,12,61],[845,64,8,66],[856,67,6,68],[872,69,4,69],
+ const profile=[[798,2,50,6],[801,11,43,18],[808,24,31,34],[820,41,19,51],
+   [834,55,12,61],[845,63,8,66],[856,67,6,68],[872,69,4,69],
    [897,70,1,68],[920,62,0,58],[943,39,0,36],[951,1,0,1]];
  const sculpt=new T.CatmullRomCurve3(profile.map(([y,w,z,d])=>new V(w,z,d)));
  function section(y){
@@ -228,8 +228,8 @@ export function createHeroModel(){
  head.paint(1);
  {
    const pts=[],tri=[],rgb=[];
-   for(let j=0;j<=34;j++){
-     const y=798+j*153/34, {x:w,y:z,z:d}=section(y);
+   for(let j=0;j<=41;j++){
+     const y=798+j*153/41, {x:w,y:z,z:d}=section(y);
      for(let k=0;k<48;k++){
        const a=k*Math.PI/24,x=w*Math.sin(a),front=Math.cos(a)>0;
        pts.push(x,y,front?skinDepth(x,y):z+d*Math.cos(a));
@@ -291,53 +291,57 @@ export function createHeroModel(){
  }
  function lid(x){
    const t=(x-9)/34;
-   return 849+7*t+6*Math.sin(t*Math.PI);
+   return 850+4*t+7*Math.sin(t*Math.PI);
  }
  const eyes=head.count();
  for(const s of [-1,1]){
    ribbon(s,0xfff9fa,.25,t=>{
      const x=9+34*t;
-     return [x,849+7*t-9*Math.sin(Math.PI*t),lid(x)];
+     return [x,850+4*t-8*Math.sin(Math.PI*t),lid(x)];
    });
    const oval=(color,z,x,y,w,h)=>ribbon(s,color,z,t=>{
      const a=t*Math.PI, u=x-w*Math.cos(a), v=h*Math.sin(a);
      return [u,y-v,Math.min(lid(u),y+v)];
    });
-   oval(0x211932,.55,23,851.3,9.5,10.6);
-   oval((x,y)=>y>854?0x30295e:y>849?0x4256a4:y>845?0x398bc1:0x76dafa,.84,23,851.6,8.3,9.7);
-   oval(0x161635,1.1,23,853,3.6,6.1);
-   oval(0x88cfe9,1.3,24,844.5,3.4,1.1);
-   oval(0xfffcfa,1.6,23-s*4,856,2.08,2.2);
-   oval(0xfffafa,1.65,23+s*5,847,1.05,1.1);
-   ribbon(s,0x443052,1.48,t=>{
+   // A dark limbal ring around a shaded blue-violet iris.
+   oval(0x261d39,.55,24.6,852,9.1,9.45);
+   oval((x,y)=>y>853?0x292044:y>849?0x3c3876:y>846?0x535db0:0x72b1dd,.84,24.6,852,8,8.45);
+   oval(0x191631,1.1,24.6,852.5,3.8,5.7);
+   oval(0x97cfea,1.3,24.6,845.8,3.7,.84);
+   oval(0xfffcfa,1.6,24.6-s*4,855,1.88,1.8);
+   oval(0xfffafa,1.65,24.6+s*5,848,.85,.85);
+   ribbon(s,0x513752,1.48,t=>{
      const x=10+32*t,y=lid(x);
-     return [x,y-2*Math.sin(t*Math.PI),y];
+     return [x,y-1.6*Math.sin(t*Math.PI),y];
    });
-   ribbon(s,0x713851,.55,t=>[29+14*t,841.5+13*t*t,842+13*t*t+Math.sin(Math.PI*t)*.6]);
+   ribbon(s,0x91535a,.55,t=>{
+     const u=.65+.35*t, y=850+4*u-8*Math.sin(Math.PI*u);
+     return [9+34*u,y-.3,y+.68*Math.sin(Math.PI*t)];
+   });
  }
  const lashes=head.count();
  for(const s of [-1,1]){
-   ribbon(s,0x28172a,2,t=>{
-     const x=9+39*t, y=lid(Math.min(43,x))+Math.max(0,x-43)*1.45;
-     return [x,y-.6,y-.6+4.3*Math.sin(t*Math.PI)**.6*(.5+t)];
+   ribbon(s,0x2e192b,2,t=>{
+     const x=9+38*t, y=lid(Math.min(43,x))+Math.max(0,x-43)*.83;
+     return [x,y-.35,y-.35+3.55*Math.sin(t*Math.PI)**.67*(.54+t)];
    });
-   ribbon(s,ink,2.2,t=>[37+10*t,857+5*t,860+2*t]);
-   ribbon(s,ink,2.2,t=>[39+6*t,856+2*t,858]);
-   ribbon(s,0xb67177,1,t=>[13+23*t,864+3*t+3*Math.sin(t*Math.PI),864+3*t+4*Math.sin(t*Math.PI)]);
+   ribbon(s,ink,2.2,t=>[39+7*t,856+3*t,858+t]);
+   ribbon(s,ink,2.2,t=>[40+5*t,855+1*t,856.6-.6*t]);
+   ribbon(s,0xbc7978,1,t=>[13+24*t,863+1.7*t+3*Math.sin(t*Math.PI),863+1.7*t+3.65*Math.sin(t*Math.PI)]);
  }
  const brows=head.count();
  for(const s of [-1,1]){
-   ribbon(s,0x88485d,1.9,t=>{
-     const y=869+4*t+3*Math.sin(Math.PI*t);
-     return [10+32*t,y,y+2.6*Math.sin(Math.PI*t)**.5];
+   ribbon(s,0x845565,1.9,t=>{
+     const y=870+1.7*t+2.3*Math.sin(Math.PI*t);
+     return [11+31*t,y,y+2.3*Math.sin(Math.PI*t)**.6];
    });
  }
  const smile=head.count();
  ribbon(1,0x964650,.7,t=>{
-   const x=t*23-11, y=823+.012*x*x+.112*x;
-   return [x,y,y+1.45*Math.sin(t*Math.PI)**.4];
+   const x=t*24-12, y=823+.019*x*x+.028*x;
+   return [x,y,y+1.08*Math.sin(t*Math.PI)**.45];
  });
- ribbon(1,0xffeadc,.75,t=>[t*8-3,820,820+1.05*Math.sin(t*Math.PI)]);
+ ribbon(1,0xffeadc,.75,t=>[t*8-4,820,820+.67*Math.sin(t*Math.PI)]);
  const endFace=head.count();
  ribbon(1,0xcc7a70,.5,t=>[t*2-1,836+t,836+t+1.4*Math.sin(t*Math.PI)]);
  head.paint(0);
@@ -391,8 +395,8 @@ export function createHeroModel(){
    const x=Math.abs(vertices.getX(i)), y=vertices.getY(i)+808;
    if(vertices.getZ(i)<25||x>65||y>898) continue;
    const flush=Math.exp(-(((x-37)/18)**2+((y-838)/10)**2));
-   tint.setY(i,tint.getY(i)*(1-.34*flush));
-   tint.setZ(i,tint.getZ(i)*(1-.16*flush));
+   tint.setY(i,tint.getY(i)*(1-.23*flush));
+   tint.setZ(i,tint.getZ(i)*(1-.11*flush));
  }
  const blink=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
  const focus=new T.BufferAttribute(new Float32Array(vertices.count*3),3);
@@ -404,7 +408,7 @@ export function createHeroModel(){
      blink.setY(i,849+.009*(x-23)**2-y+(y-860)*.28);
      focus.setY(i,-1.6+.065*(x-22));
    }else if(i<smile){
-     focus.setY(i,(x-30)*.4);
+     focus.setY(i,(x-30)*.28);
    }else{
      focus.setY(i,-.023*x*x);
    }
