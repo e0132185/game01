@@ -101,13 +101,13 @@ export function createHeroModel(){
      geo.dispose();
    }
    function ball(c,a,b,d,w,h,t,angle=0){
-     add(new T.SphereGeometry(1,w<15?8:16,w<15?6:12).scale(w,h,t).rotateZ(angle).translate(a,b,d),c);
+     add(new T.SphereGeometry(1,w<15?6:10,w<15?4:6).scale(w,h,t).rotateZ(angle).translate(a,b,d),c);
    }
    function line(c,r,...points){
-     add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new V(...p))),points.length*3,r,6,false),c);
+     add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new V(...p))),points.length-1,r,4,false),c);
    }
    // Rings: height, center x/z, half width/depth, optional hem tilt and front point.
-   function loft(c,rows,n=20){
+   function loft(c,rows,n=14){
      const vs=[],tri=[];
      rows.forEach(([h,a,d,w,t,slope=0,tip=0],j)=>{
        for(let i=0;i<n;i++){
@@ -154,13 +154,13 @@ export function createHeroModel(){
  ball(wine,0,616,-83,16,17,11);
  // Anchor the wrap to the pelvis, so a torso twist cannot pull it through a leg.
  const wrap=part('wrap',0,590);
- wrap.loft(dark,[[500,0,0,92,65,0,28],[549,0,0,80,63],[610,0,0,63,52]],36);
+ wrap.loft(dark,[[500,0,0,92,65,0,28],[549,0,0,80,63],[610,0,0,63,52]],20);
  // Each overlapping panel runs from the front diagonal around the hip to the back.
  for(const side of [-1,1]){
    const pts=[], colors=[], indices=[], borders=[[],[],[],[]];
-   const cols=52;
-   for(let j=0;j<=15;j++){
-     const t=j/15;
+   const cols=30;
+   for(let j=0;j<=9;j++){
+     const t=j/9;
      for(let i=0;i<=cols;i++){
        const u=i/cols;
        const a=T.MathUtils.lerp(-1.08+1.24*t,3.62-.49*t,u);
@@ -178,7 +178,7 @@ export function createHeroModel(){
        const c=new T.Color(blue).multiplyScalar(.65+.18*Math.cos(9*a+t)+.28*t);
        colors.push(c.r,c.g,c.b);
        if(i===0||i===cols)borders[i===0?0:1].push([x,y,z]);
-       if(j===15||j===14)borders[j===15?2:3].push([x,y,z]);
+       if(j===9||j===8)borders[j===9?2:3].push([x,y,z]);
        const k=j*(cols+1)+i;
        if(i&&j) indices.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1);
      }
@@ -228,16 +228,16 @@ export function createHeroModel(){
  head.paint(1);
  {
    const pts=[],tri=[],rgb=[];
-   for(let j=0;j<=51;j++){
-     const y=798+j*3, {x:w,y:z,z:d}=section(y);
-     for(let k=0;k<64;k++){
-       const a=k*Math.PI/32,x=w*Math.sin(a),front=Math.cos(a)>0;
+   for(let j=0;j<=34;j++){
+     const y=798+j*153/34, {x:w,y:z,z:d}=section(y);
+     for(let k=0;k<48;k++){
+       const a=k*Math.PI/24,x=w*Math.sin(a),front=Math.cos(a)>0;
        pts.push(x,y,front?skinDepth(x,y):z+d*Math.cos(a));
        const shadow=front?T.MathUtils.smoothstep(y,862,895):1;
        const c=new T.Color(0xffdaca).lerp(new T.Color(0xe9a1a0),shadow*.62);
        rgb.push(c.r,c.g,c.b);
-       const b=j*64+k,n=j*64+(k+1)%64;
-       if(j)tri.push(b-64,n-64,b,b,n-64,n);
+       const b=j*48+k,n=j*48+(k+1)%48;
+       if(j)tri.push(b-48,n-48,b,b,n-48,n);
      }
    }
    head.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(tri),skin,rgb);
@@ -255,11 +255,11 @@ export function createHeroModel(){
      new V(19*u+22,961,-47)
    ]);
    const rings=[];
-   for(let j=0;j<=18;j++){
-     const t=j/18, v=spine.getPoint(t), w=2+14*Math.sin(Math.PI*t)**.65;
+   for(let j=0;j<=9;j++){
+     const t=j/9, v=spine.getPoint(t), w=2+14*Math.sin(Math.PI*t)**.65;
      rings.push([v.y,v.x,v.z,w,w*.62]);
    }
-   head.loft(i%3===0?0xd6bacd:hair,rings,12);
+   head.loft(i%3===0?0xd6bacd:hair,rings,6);
  }
  for(const s of [-1,1]){
    head.loft(hair,[[786,s*58,-23,1,1],[840,s*67,-24,10,14],[884,s*73,-12,10,21],[933,s*51,-8,14,21]]);
@@ -345,17 +345,17 @@ export function createHeroModel(){
  function lock(color,rows){
    const curve=new T.CatmullRomCurve3(rows.map(([y,x,z])=>new V(x,y,z)));
    const pts=[],uv=[],idx=[];
-   for(let n=0;n<=20;n++){
-     const t=n/20, q=t*(rows.length-1), k=Math.min(rows.length-2,Math.floor(q));
+   for(let n=0;n<=10;n++){
+     const t=n/10, q=t*(rows.length-1), k=Math.min(rows.length-2,Math.floor(q));
      const p=curve.getPoint(t), w=T.MathUtils.lerp(rows[k][3],rows[k+1][3],q-k);
      const dir=curve.getTangent(t), across=new V(dir.y,-dir.x,0).normalize();
      const up=across.clone().cross(dir);
-     for(let i=0;i<=12;i++){
-       const a=i*Math.PI/6;
+     for(let i=0;i<=6;i++){
+       const a=i*Math.PI/3;
        const point=p.clone().addScaledVector(across,w*Math.sin(a)).addScaledVector(up,w*.38*Math.cos(a));
-       pts.push(...point.toArray());uv.push(i/12,t);
-       const b=n*13+i;
-       if(n&&i)idx.push(b-14,b-13,b,b-14,b,b-1);
+       pts.push(...point.toArray());uv.push(i/6,t);
+       const b=n*7+i;
+       if(n&&i)idx.push(b-8,b-7,b,b-8,b,b-1);
      }
    }
    head.add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -475,16 +475,16 @@ export function createHeroModel(){
      new V(49+u*69,(1017+tip)*.5+12,-156-10*Math.cos(i*3)),
      new V(67+u*103,tip+14*span,-196+19*Math.sin(i*4))
    ]);
-   const mesh=new T.TubeGeometry(curve,24,1,10,false), attr=mesh.attributes.position;
+   const mesh=new T.TubeGeometry(curve,14,1,6,false), attr=mesh.attributes.position;
    const rgb=[];
-   for(let j=0;j<=24;j++){
-     const t=j/24, center=curve.getPointAt(t);
+   for(let j=0;j<=14;j++){
+     const t=j/14, center=curve.getPointAt(t);
      const radius=.3+(6+12*Math.sin(t*Math.PI))*(1-T.MathUtils.smoothstep(t,.49,1));
-     for(let k=0;k<=10;k++){
-       const idx=j*11+k;
+     for(let k=0;k<=6;k++){
+       const idx=j*7+k;
        const point=new V().fromBufferAttribute(attr,idx).sub(center);
        const c=new T.Color(i%3===0?0xd6bacd:hair);
-       c.multiplyScalar(.69+.27*(1-t)+.11*Math.cos(2*Math.PI*k/10)+.13*Math.sin(3.14*t));
+       c.multiplyScalar(.69+.27*(1-t)+.11*Math.cos(2*Math.PI*k/6)+.13*Math.sin(3.14*t));
        rgb.push(c.r,c.g,c.b);
        point.multiplyScalar(radius);
        point.z*=.58;
@@ -563,7 +563,7 @@ export function createHeroModel(){
      // the second side is crimson lining, joined to the outer cloth at the edge.
      const rail=(...pts)=>new T.CatmullRomCurve3(pts.map(a=>new V(...a)));
      const outer=rail([162,639,12],[226,542,47],[229,475,-18],[234,392,-63],[205,345,-87]);
-     const inner=rail([137,622,-10],[122,545,-24],[112,472,-42],[120,423,-66],[145,391,-83]);
+     const inner=rail([137,622,-10],[143,545,-24],[159,472,-42],[166,423,-66],[179,391,-83]);
      const surface=(t,u)=>{
        const v=inner.getPoint(t).lerp(outer.getPoint(t),u);
        const taper=Math.sin(Math.PI*t)**.55;
@@ -572,7 +572,7 @@ export function createHeroModel(){
        v.x*=s;
        return v;
      };
-     const n=16, m=32;
+     const n=12, m=20;
      for(const d of [1,-1]){
        const pts=[],rgb=[],idx=[];
        for(let j=0;j<=m;j++) for(let k=0;k<=n;k++){
@@ -616,14 +616,14 @@ export function createHeroModel(){
    // A curved ridge and a pale cutting edge stay distinct against the slash effect.
    // Keep the original tip and hilt anchors. Split the section at the ridge.
    const blade=new T.BufferGeometry(), positions=[], colors=[], triangles=[];
-   const profile=[[-1,0,0x192046],[-.78,.68,0x303058],[0,1,0x647fb5],
+   const profile=[[-1,0,0x617cac],[-.78,.68,0x8ba1cf],[0,1,0xadc7f5],
      [.16,.94,0xc0efff],[1,0,0xffffff],[.16,-.94,0xc0efff],
-     [0,-1,0x647fb5],[-.78,-.68,0x303058]];
+     [0,-1,0xadc7f5],[-.78,-.68,0x8ba1cf]];
    for(let row=0;row<=12;row++){
      const u=row/12, y=46+u*355, z=63+35*(1-u)**2;
      const taper=Math.min(1,u*10);
      for(const [k,[a,b,color]] of profile.entries()){
-       positions.push(s*218+b*5*taper,y,z+a*(12+3*u)*taper);
+       positions.push(s*218+b*7*taper,y,z+a*(15+3*u)*taper);
        colors.push(...new T.Color(color).toArray());
        if(row){
          const i=row*8+k, j=row*8+(k+1)%8;
@@ -633,7 +633,7 @@ export function createHeroModel(){
    }
    blade.setAttribute('position',new T.Float32BufferAttribute(positions,3));
    blade.setIndex(triangles);
-   sword.add(blade,0x647fb5,colors);
+   sword.add(blade,0xadc7f5,colors);
    for(const y of [431,512,533]) sword.loft(gold,[p(y,10,10),p(y+5,10,10)],8);
    sword.g.rotation.z=s*.265;
    sword.finish();

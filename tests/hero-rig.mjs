@@ -12,6 +12,20 @@ const source = (await readFile(file, 'utf8')).replace("'three'", JSON.stringify(
   .replace("'./hm08.js'", JSON.stringify(new URL('./hm08.js', file)));
 const {createHeroModel} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const hero = createHeroModel(), J = hero.joints;
+// Count the complete playable model, including both swords and the sleeve.
+let triangles = 0;
+hero.root.traverse(o => {
+  if (!o.isMesh) return;
+  const { index, attributes: { position } } = o.geometry;
+  const count = index ? index.count : position.count;
+  assert.equal(count % 3, 0);
+  if (index) for (const id of index.array) assert.ok(id < position.count, o.name);
+  assert.ok(position.array.every(Number.isFinite));
+  triangles += count / 3;
+});
+for (const part of ['swordR','swordL','sleeveL']) assert.ok(J[part].children.some(o => o.isMesh), part);
+assert.ok(triangles > 0 && triangles <= 30000, triangles + ' triangles');
+console.log('hero triangles', triangles);
 const face = J.head.children.find(o=>o.isMesh);
 // The head also contains shoulder-length locks. Measure the underlying skin.
 hero.root.updateMatrixWorld(true);

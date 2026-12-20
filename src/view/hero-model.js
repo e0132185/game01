@@ -127,7 +127,7 @@ export function makeHeroModel() {
       A.rotation.set(P.dead ? 0 : p.x, P.dead ? 0 : p.y, P.dead ? 0 : side * p.z);
       if (J['foreArm' + s]) J['foreArm' + s].rotation.x = P.dead ? 0 : p.e;
       // 刀：振るときは刀身を腕の延長にそろえ、構えでは切っ先を前下へ
-      J['sword' + s].rotation.set(P.dead ? 0 : p.sx, 0, swordRest[s] * (swing ? 0.3 : 0.6));
+      J['sword' + s].rotation.set(P.dead ? 0 : p.sx, 0, swordRest[s] * (swing ? 0.3 : P.moving ? 2.4 : 0.85));
     }
     twist = ease(twist, P.dead ? 0 : tg.twist, tg.snap ? 30 : 8, dt);
 
