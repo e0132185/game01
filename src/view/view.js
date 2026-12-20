@@ -18,6 +18,7 @@ import { createHud } from './hud.js';
 import { sfx } from './audio.js';
 import { makeProjectile, syncProjectile } from './projectile.js';
 import './dev-hud.js';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import * as THREE from 'three';
 const PI = Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -28,6 +29,8 @@ export function createView(stage, fxCfg, combatCfg, content) {
   addStageProps(scene, combatCfg.arena); // 岩（#71）
   preloadMonsters(); // 敵の CC0 モデル（#71）。読み込み前に出た敵は従来の見た目のまま
   const autoRes = createAutoResolution(renderer, Math.min(devicePixelRatio, fxCfg.pixelRatioMax)); // 重いときは解像度を自動で下げる
+  // 輪郭線（トゥーン調の縁取り）。キャラが背景に沈まないようにする
+  const outline = new OutlineEffect(renderer, { defaultThickness: 0.0045, defaultColor: [0.08, 0.03, 0.12] });
   let devHud = null;
   try { devHud = globalThis.Game01Diagnostics?.install(); } catch (err) { console.warn('Development HUD unavailable', err); }
   const fx = createFx(scene);
@@ -238,7 +241,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
       else if (m.play) m.play(clipFor(e.kind, e));
       if (m.ghost) m.ghost.play(clipFor('wisp', e));
       if (e.dead) { g.scale.setScalar(Math.max(0.01, 1 - e.t / 0.5) * m.scale); g.position.set(e.x, e.y, e.z); continue; }
-      for (const mt of m.mats) mt.emissive.setScalar(e.flash > 0 ? 0.7 : 0);
+      for (const mt of m.mats) e.flash > 0 ? mt.emissive.setRGB(0.55, 0.22, 0.12) : mt.emissive.setScalar(0);
       g.rotation.y = e.rot;
       if (m.inner) {
         const open = m.ring.visible;
@@ -298,7 +301,7 @@ export function createView(stage, fxCfg, combatCfg, content) {
     groundAlert(world, T, cam);
     lockMarker(world, cam, T); // カメラ確定後に、画面内の相手だけを足元の矢印で示す（#68）
     hud.update(dt, world, cam, C.indicatorRadius);
-    renderer.render(scene, cam);
+    outline.render(scene, cam);
     devHud?.frame(performance.now());
   }
 

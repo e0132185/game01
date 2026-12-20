@@ -47,10 +47,13 @@ export function createFx(scene) {
     add(c, 0.5, (f, k) => { c.scale.set(1 + k, 1 - k * 0.5, 1 + k); c.material.opacity = 0.5 * (1 - k); });
   }
   function slash(x, z, face, big) {
-    const len = big ? PI * 2 : 2.6, geo = new THREE.RingGeometry(big ? 1.1 : 0.9, big ? 3.4 : 2.9, 28, 1, -PI / 2 - len / 2, len), mat = addM(big ? 0xffd6e8 : 0xffffff, { opacity: 0.85 });
-    const m = new THREE.Mesh(geo, mat); m.rotation.x = -PI / 2;
-    const grp = new THREE.Group(); grp.add(m); grp.position.set(x, 1.15, z); grp.rotation.y = face;
-    add(grp, 0.24, (f, k) => { mat.opacity = 0.85 * (1 - k); m.scale.setScalar(0.85 + k * 0.25); });
+    const len = big ? PI * 2 : 2.7, grp = new THREE.Group(), parts = [];
+    for (const [r0, r1, col, op] of [[2.05, 2.95, big ? 0xff9ad0 : 0x8fd8ff, 0.28], [2.62, 2.9, 0xffffff, 1], [2.78, 2.86, 0xffffff, 1]]) {
+      const mat = addM(col, { opacity: op }), m = new THREE.Mesh(new THREE.RingGeometry(r0 * (big ? 1.15 : 1), r1 * (big ? 1.15 : 1), 48, 1, -PI / 2 - len / 2, len), mat);
+      m.rotation.x = -PI / 2; grp.add(m); parts.push([m, mat, op]);
+    }
+    grp.position.set(x, 1.15, z); grp.rotation.set(0, face, big ? 0 : (Math.random() < .5 ? 1 : -1) * 0.38, 'YXZ');
+    add(grp, 0.2, (f, k) => { for (const [m, mat, op] of parts) { mat.opacity = op * (1 - k * k); m.scale.setScalar(0.9 + k * 0.18); m.rotation.z = -k * 0.5; } });
   }
   function pillar(x, z, col, r, life) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 10, 24, 1, true), addM(col, { opacity: 0.6 }));
