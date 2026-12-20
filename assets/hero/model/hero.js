@@ -211,8 +211,8 @@ export function createHeroModel(){
  body.finish();
  const head=part('head',0,808,0,body.g);
  // The lids and linework use the same profile as the underlying cheek.
- const profile=[[798,2,50,6],[801,11,43,18],[808,24,31,34],[820,41,19,51],
-   [834,55,12,61],[845,63,8,66],[856,67,6,68],[872,69,4,69],
+ const profile=[[793,2,50,6],[796,9,43,18],[808,22,31,34],[820,35,19,51],
+   [834,48,12,61],[845,57,8,66],[856,64,6,68],[872,69,4,69],
    [897,70,1,68],[920,62,0,58],[943,39,0,36],[951,1,0,1]];
  const sculpt=new T.CatmullRomCurve3(profile.map(([y,w,z,d])=>new V(w,z,d)));
  function section(y){
@@ -229,7 +229,7 @@ export function createHeroModel(){
  {
    const pts=[],tri=[],rgb=[];
    for(let j=0;j<=41;j++){
-     const y=798+j*153/41, {x:w,y:z,z:d}=section(y);
+     const y=793+j*158/41, {x:w,y:z,z:d}=section(y);
      for(let k=0;k<48;k++){
        const a=k*Math.PI/24,x=w*Math.sin(a),front=Math.cos(a)>0;
        pts.push(x,y,front?skinDepth(x,y):z+d*Math.cos(a));
